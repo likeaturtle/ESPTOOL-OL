@@ -10,7 +10,28 @@
 
 ---
 
-## 1. 需要准备的文件
+## 先看结论：本仓库内只需两处改动
+
+新增一个项目时，**本仓库（前端代码）只需要改两个地方**，其余都是固件发布侧的工作：
+
+| # | 改哪里 | 是否必做 | 说明 |
+| --- | --- | --- | --- |
+| 1 | [`src/firmware.ts`](./src/firmware.ts) 的 `FIRMWARE_PROJECTS` | **必做** | 追加项目配置，下拉菜单会自动出现 |
+| 2 | [`.proxyrc.json`](./.proxyrc.json) | 仅本地开发需要 | 新项目的路径前缀与 `/metamate` 不同时补一条代理；生产同源部署不需要 |
+
+改完后重新构建并部署前端即可生效：
+
+```bash
+cd examples/typescript
+npm run build      # 产物在 dist/，上传到与固件同源的位置
+```
+
+> 下面第 1–3 节是**固件发布侧**（Firmware 仓库/对象存储）的准备，不需要修改本仓库的代码；
+> 第 4–5 节才是**本仓库内**需要补全的改动。
+
+---
+
+## 1. 固件发布侧：文件目录规范
 
 每个项目在固件域名（`https://dl.acenova.tech`）下有自己的目录，前端通过项目的
 `basePath` 拼接出下载地址：
@@ -41,7 +62,7 @@ metamate/firmware/version.json         # latest 清单（推荐）
 
 ---
 
-## 2. 确认芯片型号与写入地址
+## 2. 固件发布侧：确认芯片型号与写入地址
 
 ### 2.1 芯片型号
 
@@ -101,7 +122,7 @@ for i in range(0, 0xC00, 32):
 
 ---
 
-## 3. 生成 version.json（推荐）
+## 3. 固件发布侧：生成 version.json（推荐）
 
 `version.json` 用于：
 
@@ -152,7 +173,7 @@ print(json.dumps(manifest, indent=2))
 
 ---
 
-## 4. 修改前端项目配置
+## 4. 本仓库改动（必做）：修改前端项目配置
 
 编辑 [`examples/typescript/src/firmware.ts`](./src/firmware.ts) 中的 `FIRMWARE_PROJECTS`，追加一项：
 
@@ -186,7 +207,7 @@ print(json.dumps(manifest, indent=2))
 
 ---
 
-## 5. 本地开发需要补代理（可选）
+## 5. 本仓库改动（本地开发需要）：补充开发代理
 
 本地 `npm run dev` 会把固件请求当作同源请求处理，由
 [`examples/typescript/.proxyrc.json`](./.proxyrc.json) 转发到 `dl.acenova.tech`。
@@ -212,7 +233,7 @@ print(json.dumps(manifest, indent=2))
 
 ---
 
-## 6. 验证清单
+## 6. 验证与部署
 
 1. 构建并启动本地开发：
 

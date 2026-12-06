@@ -98,8 +98,9 @@ http://localhost:1234/?fwOrigin=https://staging.example.com
 
 **➡️ [新增固件项目操作指南](./ADDING-PROJECTS.md)**
 
-要点：在 `examples/typescript/src/firmware.ts` 的 `FIRMWARE_PROJECTS` 中追加一项，前端下拉菜单会自动出现；
-`basePath` 是相对固件域名根目录的路径（MetaMate 为 `metamate/firmware`，Hevis 为 `hevis`）。
+要点：本仓库内只需在 `examples/typescript/src/firmware.ts` 的 `FIRMWARE_PROJECTS` 中追加一项（本地开发时再为
+新路径前缀补 `.proxyrc.json` 代理），前端下拉菜单会自动出现；`basePath` 是相对固件域名根目录的路径
+（MetaMate 为 `metamate/firmware`，Hevis 为 `hevis`）。
 只有 ESP 镜像才能用 esptool-js 烧录，Movio（`.uf2`）和 NOXKVM（Rockchip `update.img`）等非 ESP 固件不在该选择器中。
 
 ## 实现与测试
