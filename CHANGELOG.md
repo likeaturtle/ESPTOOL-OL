@@ -15,6 +15,7 @@
 - WebUI: compare the connected chip by family instead of the full description. `ESPLoader.main()` returns strings such as `ESP32-S3 (QFN56) (revision v0.2)`, which made a valid ESP32-S3 board fail the MetaMate (ESP32-S3) compatibility check and blocked flashing.
 - WebUI: disable the flash-method, version and confirm controls when the project dropdown is set to manual file selection.
 - WebUI: restyle Add File / Add HEX File as borderless underlined text buttons aligned to the right of the file table.
+- WebUI: show the firmware picker status/hint box above the project row instead of below the confirm button.
 - WebUI: place the project, flash-method and version dropdowns on a single row (flash-method labels shortened so all three fit), keeping the confirm button below them.
 - WebUI: align the new Confirm button with the other primary buttons (42px height, same radius/font/colour) and truly center the terminal title in the console header instead of offsetting it with the window dots.
 - WebUI: keep the flash table's column layout while flashing. The action cell was hidden with `display:none`, which collapsed one column and moved the progress bar into the 操作 column; only the remove button is hidden now, so progress stays under 进度.
