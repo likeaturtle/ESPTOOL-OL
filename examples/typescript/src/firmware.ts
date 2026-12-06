@@ -198,26 +198,55 @@ export interface DownloadOptions {
   onProgress?: (loaded: number, total: number) => void;
 }
 
+/** Origin that hosts all firmware files. */
+export const FIRMWARE_ORIGIN = "https://dl.acenova.tech";
+
 /**
- * Resolve the firmware origin. The flasher is deployed on dl.acenova.tech, but
- * `?fwOrigin=` and localhost development are supported as well.
+ * Hosts that serve the WebUI separately from the firmware origin and load the
+ * firmware cross-origin from {@link FIRMWARE_ORIGIN}. The storage bucket must
+ * allow these origins via CORS (see examples/typescript/ONLINE-FIRMWARE.md).
+ */
+const CROSS_ORIGIN_FIRMWARE_HOSTS: ReadonlySet<string> = new Set(["esptool.acenova.tech"]);
+
+/** Minimal location information used to resolve the firmware origin. */
+export interface FirmwareLocation {
+  hostname: string;
+  origin: string;
+  search?: string;
+}
+
+/**
+ * Resolve the firmware origin.
+ *
+ * - `?fwOrigin=` always wins (staging/other deployments).
+ * - Hosts listed in {@link CROSS_ORIGIN_FIRMWARE_HOSTS} (for example
+ *   `esptool.acenova.tech`) load firmware from {@link FIRMWARE_ORIGIN}; this
+ *   requires the CORS rule on the bucket.
+ * - `dl.acenova.tech`, other `*.acenova.tech` hosts and the Parcel dev server
+ *   use their own origin (same-origin requests; local dev is proxied by
+ *   `.proxyrc.json`).
+ * @param {FirmwareLocation} [location] Location override, defaults to window.location.
  * @returns {string} Origin without a trailing slash.
  */
-export function firmwareOrigin(): string {
-  if (typeof window !== "undefined" && window.location) {
-    const override = new URLSearchParams(window.location.search).get("fwOrigin");
+export function firmwareOrigin(location?: FirmwareLocation | null): string {
+  const loc = location ?? (typeof window === "undefined" ? null : window.location);
+  if (loc) {
+    const override = new URLSearchParams(loc.search ?? "").get("fwOrigin");
     if (override) return override.replace(/\/+$/, "");
-    const host = window.location.hostname;
+    const host = loc.hostname;
+    if (CROSS_ORIGIN_FIRMWARE_HOSTS.has(host)) {
+      return FIRMWARE_ORIGIN;
+    }
     if (host === "dl.acenova.tech" || host.endsWith(".acenova.tech")) {
-      return window.location.origin;
+      return loc.origin;
     }
     // Parcel's dev server proxies the firmware paths, so localhost can also use
     // the same-origin URLs (see .proxyrc.json).
     if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") {
-      return window.location.origin;
+      return loc.origin;
     }
   }
-  return "https://dl.acenova.tech";
+  return FIRMWARE_ORIGIN;
 }
 
 /**

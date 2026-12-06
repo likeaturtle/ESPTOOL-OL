@@ -17,6 +17,7 @@
 - WebUI: restyle Add File / Add HEX File as borderless underlined text buttons aligned to the right of the file table.
 - WebUI: tighten the excessive blank space above the file table header and above the Add File / Add HEX File links.
 - WebUI: fix the bottom flash button collapsing after the Program panel was split into modules; it is now wrapped in a button group like the other primary buttons (42px height, full width).
+- WebUI: treat `esptool.acenova.tech` as a long-term cross-origin deployment: `firmwareOrigin()` now always loads firmware from `https://dl.acenova.tech` on that host (the CORS rule on the bucket is still required). `?fwOrigin=` keeps overriding the origin for staging.
 - Docs: add step-by-step instructions for cross-origin direct loading (`esptool.acenova.tech` → `dl.acenova.tech`): COS CORS rule, `?fwOrigin=https://dl.acenova.tech` (or a `firmwareOrigin()` code change) and curl/browser verification.
 - Docs: explain that a different subdomain (e.g. `esptool.acenova.tech` vs `dl.acenova.tech`) is not same-origin: the page requests firmware from its own origin, so that subdomain must serve/proxy the firmware paths (or use `?fwOrigin=` plus CORS).
 - Docs: clarify that `.proxyrc.json` is a Parcel dev-server-only proxy: same-origin production deployments need no proxy/CORS, while other domains need COS CORS or a server-side reverse proxy plus `?fwOrigin=`.

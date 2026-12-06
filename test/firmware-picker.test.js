@@ -7,8 +7,10 @@ import {
   FIRMWARE_PROJECTS,
   LATEST_VERSION,
   downloadFirmware,
+  FIRMWARE_ORIGIN,
   chipFamily,
   chipNameForId,
+  firmwareOrigin,
   firmwareUrl,
   formatBytes,
   imageChipId,
@@ -123,6 +125,30 @@ test("normalizeVersion rejects unsafe or empty values", () => {
   assert.equal(normalizeVersion("../secret"), null);
   assert.equal(normalizeVersion("0.1.8/merged"), null);
   assert.equal(normalizeVersion("v 0.1.8"), null);
+});
+
+test("firmwareOrigin maps esptool.acenova.tech to the firmware host", () => {
+  assert.equal(
+    firmwareOrigin({ hostname: "esptool.acenova.tech", origin: "https://esptool.acenova.tech" }),
+    FIRMWARE_ORIGIN,
+  );
+  // The override still wins for staging/other deployments.
+  assert.equal(
+    firmwareOrigin({
+      hostname: "esptool.acenova.tech",
+      origin: "https://esptool.acenova.tech",
+      search: "?fwOrigin=https://staging.example.com/",
+    }),
+    "https://staging.example.com",
+  );
+});
+
+test("firmwareOrigin keeps same-origin hosts same-origin", () => {
+  assert.equal(firmwareOrigin({ hostname: "dl.acenova.tech", origin: "https://dl.acenova.tech" }), "https://dl.acenova.tech");
+  assert.equal(firmwareOrigin({ hostname: "foo.acenova.tech", origin: "https://foo.acenova.tech" }), "https://foo.acenova.tech");
+  assert.equal(firmwareOrigin({ hostname: "localhost", origin: "http://localhost:1234" }), "http://localhost:1234");
+  assert.equal(firmwareOrigin({ hostname: "example.com", origin: "https://example.com" }), FIRMWARE_ORIGIN);
+  assert.equal(firmwareOrigin(null), FIRMWARE_ORIGIN);
 });
 
 test("firmwareUrl resolves against the firmware origin", () => {

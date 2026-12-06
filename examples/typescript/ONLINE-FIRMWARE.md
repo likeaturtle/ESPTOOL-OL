@@ -115,36 +115,19 @@ https://dl.acenova.tech/metamate/firmware/0.1.8/merged.bin
 保存后如果 `dl.acenova.tech` 前面还有 CDN，确认 CDN 会透传请求的 `Origin` 头、且不会缓存掉 CORS 响应头
 （必要时刷新 CDN 缓存）。
 
-#### 第 2 步：让前端使用固件域名的绝对地址
+#### 第 2 步：确认固件源指向（已内置）
 
-默认情况下，`*.acenova.tech` 页面会向自己的 origin 请求固件；跨域直连时需要把固件源指到
-`dl.acenova.tech`。有两种方式：
+`esptool.acenova.tech` 已作为**长期跨域部署域名**内置到前端配置中：
+[`src/firmware.ts`](./src/firmware.ts) 的 `FIRMWARE_ORIGIN` / `CROSS_ORIGIN_FIRMWARE_HOSTS`
+会把该域名下的固件请求指向 `https://dl.acenova.tech`，**不需要再加 `?fwOrigin=` 参数**。
 
-- **方式 A（不改代码）**：打开工具时带上 `fwOrigin` 参数：
+- 部署在 `https://esptool.acenova.tech/`（或任意子路径）时，点击「确认」会请求
+  `https://dl.acenova.tech/metamate/firmware/...`，因此只需完成第 1 步的 CORS 配置；
+- `?fwOrigin=` 仍然可用，用于测试环境或其它域名的临时覆盖（优先级最高）；
+- 页面部署在 `dl.acenova.tech` 或其它 `*.acenova.tech` 子域时，仍按同源方式请求自身 origin。
 
-  ```
-  https://esptool.acenova.tech/?fwOrigin=https://dl.acenova.tech
-  ```
-
-  如果工具部署在子路径（如 `/flasher/`）：
-
-  ```
-  https://esptool.acenova.tech/flasher/?fwOrigin=https://dl.acenova.tech
-  ```
-
-  `firmwareOrigin()` 会优先读取该参数，之后所有固件请求都指向 `https://dl.acenova.tech`。
-  注意：该参数需要随访问链接一起带上，刷新/收藏时请保留。
-
-- **方式 B（改代码，长期固定）**：在 [`src/firmware.ts`](./src/firmware.ts) 的 `firmwareOrigin()` 中，
-  把 `esptool.acenova.tech` 直接映射到固件域名（放在 `host.endsWith(".acenova.tech")` 分支之前）：
-
-  ```ts
-  if (host === "esptool.acenova.tech") {
-    return "https://dl.acenova.tech";
-  }
-  ```
-
-  这样就不用每次带参数，但页面与固件属于跨域，仍然依赖第 1 步的 CORS 配置。
+如果以后还要新增其它独立域名，可在 `CROSS_ORIGIN_FIRMWARE_HOSTS` 中加入该 host，
+并为它配置对应的 CORS 规则。
 
 #### 验证 CORS 是否生效
 
