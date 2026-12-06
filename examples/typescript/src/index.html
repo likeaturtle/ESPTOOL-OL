@@ -363,12 +363,16 @@
                 font-size: 13px;
             }
             .btn-link:hover:not(:disabled) { color: var(--accent-hover); background: none; }
+            /* Keep the file table tight against its module divider: the table's
+               top border-spacing is compensated with a small negative margin. */
+            #files { gap: 6px; padding-top: 6px; }
+            #files .file-table { margin-top: -4px; }
             .file-actions {
                 display: flex;
                 align-items: center;
                 justify-content: flex-end;
                 gap: 16px;
-                margin-top: 12px;
+                margin-top: 0;
                 padding-right: 8px;
                 flex-wrap: wrap;
             }
@@ -525,12 +529,12 @@
             .program-section {
                 display: flex;
                 flex-direction: column;
-                gap: 16px;
-                padding-top: 20px;
+                gap: 14px;
+                padding-top: 14px;
             }
             .program-section:not(.hidden) ~ .program-section:not(.hidden) {
                 border-top: 1px solid var(--border-color);
-                margin-top: 20px;
+                margin-top: 14px;
             }
 
             /* Online firmware picker */
