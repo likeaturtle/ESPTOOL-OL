@@ -43,7 +43,8 @@ const customVersionInput = document.getElementById("customVersion") as HTMLInput
 const versionOptions = document.getElementById("versionOptions") as HTMLDataListElement;
 const fwModeSelect = document.getElementById("fwMode") as HTMLSelectElement;
 const fwStatus = document.getElementById("fwStatus");
-const fwRetryButton = document.getElementById("fwRetry") as HTMLButtonElement;
+const fwConfirmButton = document.getElementById("fwConfirm") as HTMLButtonElement;
+const firmwarePicker = document.getElementById("firmwarePicker");
 
 // This is a frontend example of Esptool-JS using local bundle file
 // To optimize use a CDN hosted version like
@@ -113,7 +114,6 @@ let firmwareResolving: ResolvedFirmware | null = null;
 let firmwareProgress: { loaded: number; total: number } | null = null;
 let firmwareRequestId = 0;
 let firmwareAbort: AbortController | null = null;
-let firmwareTimer: number | undefined;
 /** Downloaded firmwares for this session, keyed by URL + manifest hash. */
 const firmwareCache = new Map<string, Uint8Array>();
 
@@ -333,16 +333,24 @@ function chipMismatch(): { expected: string; actual: string } | null {
 }
 
 /**
- * Update the firmware status box and the retry button.
+ * Update the firmware status box and the confirm button state.
  * @param {"info" | "ok" | "warn" | "error"} kind Visual style.
  * @param {string} message Status text.
- * @param {boolean} retry Whether to show the retry button.
  * @returns {void}
  */
-function setFirmwareStatus(kind: "info" | "ok" | "warn" | "error", message: string, retry: boolean) {
+function setFirmwareStatus(kind: "info" | "ok" | "warn" | "error", message: string) {
   fwStatus.className = `fw-status ${kind}`;
   fwStatus.textContent = message;
-  fwRetryButton.classList.toggle("hidden", !retry);
+  updateConfirmButton();
+}
+
+/**
+ * Enable the confirm button only when a project is selected and no download is
+ * running. Manual file selection does not need firmware downloads.
+ * @returns {void}
+ */
+function updateConfirmButton() {
+  fwConfirmButton.disabled = !selectedProject() || firmwareState === "loading";
 }
 
 /**
@@ -359,7 +367,6 @@ function renderFirmwareStatus() {
           project: firmwareSelection?.project.name ?? "",
           version: firmwareSelection?.version ?? "",
         }),
-        false,
       );
       return;
     }
@@ -371,13 +378,12 @@ function renderFirmwareStatus() {
         file: FIRMWARE_FILE_NAMES[resolved.mode],
         progress: firmwareProgressText(),
       }),
-      false,
     );
     return;
   }
 
   if (firmwareState === "error" && firmwareError) {
-    setFirmwareStatus("error", firmwareErrorMessage(firmwareError), true);
+    setFirmwareStatus("error", firmwareErrorMessage(firmwareError));
     return;
   }
 
@@ -394,21 +400,17 @@ function renderFirmwareStatus() {
       }) + (resolved.expectedSha256 ? t("fw.status.verified") : "");
     const mismatch = chipMismatch();
     if (mismatch) {
-      setFirmwareStatus(
-        "warn",
-        base + t("fw.status.chipMismatch", { ...mismatch, project: resolved.project.name }),
-        false,
-      );
+      setFirmwareStatus("warn", base + t("fw.status.chipMismatch", { ...mismatch, project: resolved.project.name }));
     } else {
-      setFirmwareStatus("ok", base, false);
+      setFirmwareStatus("ok", base);
     }
     return;
   }
 
   if (selectedProject()) {
-    setFirmwareStatus("info", t("fw.status.idle"), false);
+    setFirmwareStatus("info", t("fw.status.idle"));
   } else {
-    setFirmwareStatus("info", t(firmwareHostSupported() ? "fw.status.manual" : "fw.status.offOrigin"), false);
+    setFirmwareStatus("info", t(firmwareHostSupported() ? "fw.status.manual" : "fw.status.offOrigin"));
   }
 }
 
@@ -483,6 +485,7 @@ function resetFirmwareState() {
   firmwareAbort?.abort();
   firmwareAbort = null;
   firmwareRequestId++;
+  firmwareSelection = null;
   loadedFirmware = null;
   firmwareResolving = null;
   firmwareProgress = null;
@@ -598,20 +601,6 @@ async function loadSelectedFirmware() {
 }
 
 /**
- * Schedule a firmware load; text input is debounced, dropdowns load immediately.
- * @param {boolean} immediate Load right away.
- * @returns {void}
- */
-function scheduleFirmwareLoad(immediate: boolean) {
-  window.clearTimeout(firmwareTimer);
-  if (immediate) {
-    void loadSelectedFirmware();
-    return;
-  }
-  firmwareTimer = window.setTimeout(() => void loadSelectedFirmware(), 450);
-}
-
-/**
  * Populate the project dropdown and wire up the picker events.
  * @returns {void}
  */
@@ -623,10 +612,11 @@ function initFirmwarePicker() {
     option.textContent = project.name;
     projectSelect.appendChild(option);
   }
-  // Only auto-download on an origin that can reach the firmware host without
-  // CORS; elsewhere fall back to manual file selection.
-  const autoLoad = firmwareHostSupported();
-  if (firstProject && autoLoad) {
+  // Only offer the picker on an origin that can reach the firmware host without
+  // CORS; elsewhere fall back to manual file selection. Nothing is downloaded
+  // until the user confirms a selection after connecting.
+  const supportedHost = firmwareHostSupported();
+  if (firstProject && supportedHost) {
     projectSelect.value = firstProject.id;
   }
   renderVersionOptions(selectedProject());
@@ -637,15 +627,15 @@ function initFirmwarePicker() {
   projectSelect.addEventListener("change", () => {
     renderVersionOptions(selectedProject());
     renderVersionSuggestions(selectedProject());
-    scheduleFirmwareLoad(true);
+    resetFirmwareState();
   });
-  fwModeSelect.addEventListener("change", () => scheduleFirmwareLoad(true));
+  fwModeSelect.addEventListener("change", () => resetFirmwareState());
   versionModeSelect.addEventListener("change", () => {
     toggleCustomVersion();
-    scheduleFirmwareLoad(true);
+    resetFirmwareState();
   });
-  customVersionInput.addEventListener("input", () => scheduleFirmwareLoad(false));
-  fwRetryButton.onclick = () => scheduleFirmwareLoad(true);
+  customVersionInput.addEventListener("input", () => resetFirmwareState());
+  fwConfirmButton.onclick = () => void loadSelectedFirmware();
 }
 
 /**
@@ -807,20 +797,7 @@ async function requestDevice() {
   return serialLib.requestPort({});
 }
 
-/**
- * Start downloading the selected firmware when the user starts a flashing
- * connection. Opening the page alone does not download anything, so console or
- * browse-only visitors do not consume firmware traffic.
- * @returns {void}
- */
-function requestFirmwareForConnect() {
-  if (!selectedProject()) return;
-  if (loadedFirmware || firmwareState === "loading") return;
-  scheduleFirmwareLoad(true);
-}
-
 connectButton.onclick = async () => {
-  requestFirmwareForConnect();
   try {
     if (device === null) {
       device = await requestDevice();
@@ -847,6 +824,7 @@ connectButton.onclick = async () => {
     lblBaudrate.classList.add("hidden");
     baudrateGroup.classList.add("hidden");
     updateConnLabel();
+    firmwarePicker.classList.remove("hidden");
     renderFirmwareStatus();
     lblConnTo.classList.remove("hidden");
     connectButton.classList.add("hidden");
@@ -1067,7 +1045,8 @@ disconnectButton.onclick = async () => {
   alertDiv.classList.add("hidden");
   consoleDiv.classList.remove("hidden");
   cleanUp();
-  renderFirmwareStatus();
+  firmwarePicker.classList.add("hidden");
+  resetFirmwareState();
 };
 
 let isConsoleClosed = false;
@@ -1258,7 +1237,8 @@ consoleStopButton.onclick = async () => {
   lblConsoleFor.classList.add("hidden");
   programDiv.classList.remove("hidden");
   cleanUp();
-  renderFirmwareStatus();
+  firmwarePicker.classList.add("hidden");
+  resetFirmwareState();
 };
 
 /**

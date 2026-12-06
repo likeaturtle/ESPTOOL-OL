@@ -612,7 +612,7 @@
                     </div>
 
                     <!-- Online firmware source (same origin as dl.acenova.tech) -->
-                    <div class="fw-picker" id="firmwarePicker">
+                    <div class="fw-picker hidden" id="firmwarePicker">
                         <div class="grid-2-col">
                             <div class="input-group">
                                 <label for="projectSelect" data-i18n="fw.project">项目</label>
@@ -642,10 +642,8 @@
                                 <datalist id="versionOptions"></datalist>
                             </div>
                         </div>
+                        <button class="btn-primary" type="button" id="fwConfirm" data-i18n-value="fw.confirm" style="width: 100%">确认</button>
                         <div class="fw-status info" id="fwStatus" role="status" aria-live="polite"></div>
-                        <div class="btn-group">
-                            <button class="btn-default btn-sm hidden" type="button" id="fwRetry" data-i18n-value="fw.retry">重试</button>
-                        </div>
                     </div>
 
                     <!-- Files section (shown after connect) -->

@@ -8,16 +8,17 @@ We are using Parcel to bundle resulting files for simplicity here.
 
 ## Online firmware picker
 
-The WebUI can download firmware from the company's firmware host and prepare it for flashing. Pick a project
-and a version (the dropdown lists `latest` plus the known versions; `自定义版本…` accepts any version), then
-choose the flash method:
+The WebUI can download firmware from the company's firmware host and prepare it for flashing. The picker only
+appears after a device is connected. Pick a project and a version (the dropdown lists `latest` plus the known
+versions; `自定义版本…` accepts any version), choose the flash method and click **Confirm** to download it:
 
 - **Update firmware** downloads `update.bin` and writes it to `0x10000`.
 - **Full flash** downloads `merged.bin` and writes it to `0x0`.
 
-The download starts when you click **Connect** or change a selection (opening the page alone downloads nothing), is
-verified against `version.json` (size + SHA-256) and the ESP image chip id, and is inserted into the flash table with
-the write address preset. Firmware is served from the browser HTTP cache on later visits. The tool is designed to run on the same origin
+Selecting options does not download anything by itself: the firmware is downloaded only when **Confirm** is clicked,
+verified against `version.json` (size + SHA-256) and the ESP image chip id, and inserted into the flash table with the
+write address preset. Changing a selection clears the applied firmware and asks for confirmation again. Firmware is
+served from the browser HTTP cache on later visits. The tool is designed to run on the same origin
 as the firmware host (`https://dl.acenova.tech`); `.proxyrc.json` provides the same behaviour for `npm run dev`.
 
 See [ONLINE-FIRMWARE.md](./ONLINE-FIRMWARE.md) for the project catalog, deployment/CORS notes, local development
