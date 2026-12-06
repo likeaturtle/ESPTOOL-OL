@@ -137,7 +137,8 @@
 
             /* Left column */
             .left-col {
-                flex: 2;
+                /* 13:12 split = left 52% / right 48%, i.e. the console is 20% narrower than before (was 3/5 = 60%). */
+                flex: 13;
                 min-width: 440px;
                 display: flex;
                 flex-direction: column;
@@ -432,7 +433,7 @@
             .file-table progress::-webkit-progress-value { background: var(--success); border-radius: 999px; }
 
             /* Right column */
-            .right-col { flex: 3; display: flex; flex-direction: column; min-width: 0; }
+            .right-col { flex: 12; display: flex; flex-direction: column; min-width: 0; }
             .terminal-wrapper {
                 background-color: #020617;
                 border-radius: var(--radius-lg);
@@ -580,8 +581,8 @@
             /* Responsive */
             @media (max-width: 1024px) {
                 main { flex-direction: column; overflow-y: auto; }
-                .left-col { width: 100%; overflow-y: visible; }
-                .right-col { min-height: 400px; }
+                .left-col { width: 100%; overflow-y: visible; flex: none; }
+                .right-col { min-height: 400px; flex: none; }
             }
         </style>
     </head>

@@ -15,6 +15,7 @@
 - WebUI: compare the connected chip by family instead of the full description. `ESPLoader.main()` returns strings such as `ESP32-S3 (QFN56) (revision v0.2)`, which made a valid ESP32-S3 board fail the MetaMate (ESP32-S3) compatibility check and blocked flashing.
 - WebUI: disable the flash-method, version and confirm controls when the project dropdown is set to manual file selection.
 - WebUI: restyle Add File / Add HEX File as borderless underlined text buttons aligned to the right of the file table.
+- WebUI: make the console column ~20% narrower (left/right split is now 52%/48% instead of 40%/60%) so the Program panel gets more room; the xterm terminal now auto-fits the narrower column so long console output is not clipped.
 - WebUI: tighten the excessive blank space above the file table header and above the Add File / Add HEX File links.
 - WebUI: fix the bottom flash button collapsing after the Program panel was split into modules; it is now wrapped in a button group like the other primary buttons (42px height, full width).
 - WebUI: treat `esptool.acenova.tech` as a long-term cross-origin deployment: `firmwareOrigin()` now always loads firmware from `https://dl.acenova.tech` on that host (the CORS rule on the bucket is still required). `?fwOrigin=` keeps overriding the origin for staging.

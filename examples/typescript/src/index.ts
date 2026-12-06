@@ -85,6 +85,37 @@ declare let Terminal; // Terminal is imported in HTML script
 const term = new Terminal({ cols: 120, rows: 40 });
 term.open(terminal);
 
+let terminalResizeTimer: number | undefined;
+
+/**
+ * Fit the terminal to its container. The console column is narrower now, so a
+ * fixed 120 columns would clip the right side of long output lines.
+ * @returns {void}
+ */
+function fitTerminal() {
+  const xtermEl = terminal.querySelector(".xterm") as HTMLElement | null;
+  const screen = terminal.querySelector(".xterm-screen") as HTMLElement | null;
+  if (!xtermEl || !screen) return;
+
+  const style = getComputedStyle(xtermEl);
+  const width = xtermEl.clientWidth - parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0");
+  const height = xtermEl.clientHeight - parseFloat(style.paddingTop || "0") - parseFloat(style.paddingBottom || "0");
+  const screenRect = screen.getBoundingClientRect();
+  if (width <= 0 || height <= 0 || !screenRect.width || !screenRect.height || !term.cols || !term.rows) return;
+
+  const cols = Math.max(40, Math.floor(width / (screenRect.width / term.cols)));
+  const rows = Math.max(10, Math.floor(height / (screenRect.height / term.rows)));
+  if (cols !== term.cols || rows !== term.rows) {
+    term.resize(cols, rows);
+  }
+}
+
+fitTerminal();
+window.addEventListener("resize", () => {
+  window.clearTimeout(terminalResizeTimer);
+  terminalResizeTimer = window.setTimeout(fitTerminal, 100);
+});
+
 let device = null;
 let deviceInfo = null;
 let usingWebUsb = false;
