@@ -490,7 +490,6 @@
 
             /* Online firmware picker */
             .fw-picker { display: flex; flex-direction: column; gap: 16px; }
-            .input-group.full-width { grid-column: 1 / -1; }
             .fw-status {
                 padding: 10px 14px;
                 border-radius: var(--radius-sm);
@@ -616,8 +615,8 @@
 
                     <!-- Online firmware source (same origin as dl.acenova.tech) -->
                     <div class="fw-picker hidden" id="firmwarePicker">
-                        <div class="grid-2-col">
-                            <div class="input-group">
+                        <div class="grid-3-col">
+                            <div class="input-group" id="projectGroup">
                                 <label for="projectSelect" data-i18n="fw.project">项目</label>
                                 <select id="projectSelect">
                                     <option value="" data-i18n="fw.manual">手动选择文件</option>
@@ -626,12 +625,10 @@
                             <div class="input-group">
                                 <label for="fwMode" data-i18n="fw.flashMethod">烧录方式</label>
                                 <select id="fwMode">
-                                    <option value="update" data-i18n="fw.modeUpdate">更新固件（update.bin）</option>
-                                    <option value="full" data-i18n="fw.modeFull">全新烧录（merged.bin）</option>
+                                    <option value="update" data-i18n="fw.modeUpdate">更新固件</option>
+                                    <option value="full" data-i18n="fw.modeFull">全新烧录</option>
                                 </select>
                             </div>
-                        </div>
-                        <div class="grid-2-col">
                             <div class="input-group" id="versionGroup">
                                 <label for="versionMode" data-i18n="fw.version">版本</label>
                                 <select id="versionMode">
@@ -639,11 +636,11 @@
                                     <option value="custom" data-i18n="fw.versionCustom">自定义版本…</option>
                                 </select>
                             </div>
-                            <div class="input-group hidden" id="customVersionGroup">
-                                <label for="customVersion" data-i18n="fw.customVersion">版本号</label>
-                                <input type="text" id="customVersion" list="versionOptions" placeholder="例如 0.1.8" data-i18n-placeholder="fw.customVersionPlaceholder" />
-                                <datalist id="versionOptions"></datalist>
-                            </div>
+                        </div>
+                        <div class="input-group hidden" id="customVersionGroup">
+                            <label for="customVersion" data-i18n="fw.customVersion">版本号</label>
+                            <input type="text" id="customVersion" list="versionOptions" placeholder="例如 0.1.8" data-i18n-placeholder="fw.customVersionPlaceholder" />
+                            <datalist id="versionOptions"></datalist>
                         </div>
                         <div class="btn-group">
                             <button class="btn-primary" type="button" id="fwConfirm" data-i18n-value="fw.confirm">确认</button>

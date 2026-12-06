@@ -37,7 +37,6 @@ const debugLogging = document.getElementById("debugLogging") as HTMLInputElement
 // Online firmware picker
 const projectSelect = document.getElementById("projectSelect") as HTMLSelectElement;
 const versionModeSelect = document.getElementById("versionMode") as HTMLSelectElement;
-const versionGroup = document.getElementById("versionGroup");
 const customVersionGroup = document.getElementById("customVersionGroup");
 const customVersionInput = document.getElementById("customVersion") as HTMLInputElement;
 const versionOptions = document.getElementById("versionOptions") as HTMLDataListElement;
@@ -233,7 +232,6 @@ function renderVersionOptions(project: FirmwareProject | null) {
 function toggleCustomVersion() {
   const custom = versionModeSelect.value === "custom";
   customVersionGroup.classList.toggle("hidden", !custom);
-  versionGroup.classList.toggle("full-width", !custom);
   if (custom) customVersionInput.focus();
 }
 
