@@ -339,16 +339,21 @@ function chipMismatch(): { expected: string; actual: string } | null {
 function setFirmwareStatus(kind: "info" | "ok" | "warn" | "error", message: string) {
   fwStatus.className = `fw-status ${kind}`;
   fwStatus.textContent = message;
-  updateConfirmButton();
+  updateFirmwareControls();
 }
 
 /**
- * Enable the confirm button only when a project is selected and no download is
- * running. Manual file selection does not need firmware downloads.
+ * Update the firmware form state: manual file selection disables the flash
+ * method/version controls and the confirm button, and the confirm button is
+ * also disabled while a download is running.
  * @returns {void}
  */
-function updateConfirmButton() {
-  fwConfirmButton.disabled = !selectedProject() || firmwareState === "loading";
+function updateFirmwareControls() {
+  const manual = !selectedProject();
+  fwModeSelect.disabled = manual;
+  versionModeSelect.disabled = manual;
+  customVersionInput.disabled = manual;
+  fwConfirmButton.disabled = manual || firmwareState === "loading";
 }
 
 /**
