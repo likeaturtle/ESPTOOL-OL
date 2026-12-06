@@ -415,6 +415,7 @@
                 gap: 8px;
                 flex-shrink: 0;
                 border-bottom: 1px solid #1e293b;
+                position: relative;
             }
             .terminal-header .dot {
                 width: 12px;
@@ -423,12 +424,14 @@
                 border: 1px solid rgba(0,0,0,0.1);
             }
             .terminal-title {
-                margin-left: auto;
-                margin-right: auto;
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
                 color: #64748b;
                 font-size: 12px;
                 font-family: var(--font-sans);
                 font-weight: 500;
+                pointer-events: none;
             }
             #terminal {
                 flex: 1;
@@ -642,7 +645,9 @@
                                 <datalist id="versionOptions"></datalist>
                             </div>
                         </div>
-                        <button class="btn-primary" type="button" id="fwConfirm" data-i18n-value="fw.confirm" style="width: 100%">确认</button>
+                        <div class="btn-group">
+                            <button class="btn-primary" type="button" id="fwConfirm" data-i18n-value="fw.confirm">确认</button>
+                        </div>
                         <div class="fw-status info" id="fwStatus" role="status" aria-live="polite"></div>
                     </div>
 
