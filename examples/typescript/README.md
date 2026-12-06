@@ -22,7 +22,7 @@ served from the browser HTTP cache on later visits. The tool is designed to run 
 as the firmware host (`https://dl.acenova.tech`); `.proxyrc.json` provides the same behaviour for `npm run dev`.
 
 See [ONLINE-FIRMWARE.md](./ONLINE-FIRMWARE.md) for the project catalog, deployment/CORS notes, local development
-and troubleshooting.
+and troubleshooting. To add another product to the dropdown, follow [ADDING-PROJECTS.md](./ADDING-PROJECTS.md).
 
 ## Testing it locally
 

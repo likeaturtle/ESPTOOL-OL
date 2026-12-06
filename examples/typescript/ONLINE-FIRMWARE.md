@@ -93,26 +93,14 @@ http://localhost:1234/?fwOrigin=https://staging.example.com
 
 ## 新增项目
 
-在 `examples/typescript/src/firmware.ts` 的 `FIRMWARE_PROJECTS` 中追加一项即可，前端下拉菜单会自动出现：
+新增项目的完整步骤（固件目录规范、芯片/分区地址确认脚本、version.json 生成、前端配置、
+本地代理与验证清单）见独立文档：
 
-```ts
-{
-  id: "hevis",
-  name: "Hevis",
-  chip: "ESP32-C3",          // 与 ESPLoader.chip.CHIP_NAME 一致
-  basePath: "hevis",         // 目录：/hevis/<版本>/{merged.bin,update.bin}
-  versions: ["0.1.0"],       // 仅用于输入建议，仍可手输任意版本
-  fullOffset: 0x0,
-  updateOffset: 0x10000,
-}
-```
+**➡️ [新增固件项目操作指南](./ADDING-PROJECTS.md)**
 
-`basePath` 是相对固件域名根目录的路径；MetaMate 的固件在 `/metamate/firmware/<版本>/`，所以
-`basePath` 为 `metamate/firmware`。若项目提供 `version.json`（包含 `update` / `merged` 的
-`size`、`sha256`、`url` 字段），再配置 `manifestPath` 即可获得 latest 解析与 SHA-256 校验。
-
-> 注意：只有 ESP 镜像才能用 esptool-js 烧录。Movio（`.uf2`）和 NOXKVM（Rockchip `update.img`）等
-> 非 ESP 固件不在该选择器中。
+要点：在 `examples/typescript/src/firmware.ts` 的 `FIRMWARE_PROJECTS` 中追加一项，前端下拉菜单会自动出现；
+`basePath` 是相对固件域名根目录的路径（MetaMate 为 `metamate/firmware`，Hevis 为 `hevis`）。
+只有 ESP 镜像才能用 esptool-js 烧录，Movio（`.uf2`）和 NOXKVM（Rockchip `update.img`）等非 ESP 固件不在该选择器中。
 
 ## 实现与测试
 

@@ -17,6 +17,7 @@
 - WebUI: restyle Add File / Add HEX File as borderless underlined text buttons aligned to the right of the file table.
 - WebUI: tighten the excessive blank space above the file table header and above the Add File / Add HEX File links.
 - WebUI: fix the bottom flash button collapsing after the Program panel was split into modules; it is now wrapped in a button group like the other primary buttons (42px height, full width).
+- Docs: add `examples/typescript/ADDING-PROJECTS.md`, a step-by-step guide for adding a new firmware project (firmware layout, chip/partition check scripts, `version.json` generation, `FIRMWARE_PROJECTS` entry, local dev proxy and verification checklist).
 - WebUI: separate the Program panel modules (connection, firmware picker, file table, flash settings, flash button) with horizontal dividers so the form is easier to scan.
 - WebUI: show the firmware picker status/hint box above the project row instead of below the confirm button.
 - WebUI: place the project, flash-method and version dropdowns on a single row (flash-method labels shortened so all three fit), keeping the confirm button below them.
