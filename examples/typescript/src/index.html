@@ -7,7 +7,6 @@
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@4.19.0/css/xterm.css" />
         <link rel="icon" href="./favicon.svg" />
         <script src="https://cdn.jsdelivr.net/npm/xterm@4.19.0/lib/xterm.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.js"></script>
         <style>
             :root {
                 --bg-body: #f8fafc;
@@ -384,6 +383,8 @@
             .file-table input[type="text"] { height: 36px; font-size: 13px; box-sizing: border-box; }
             .file-table input[type="file"] { font-size: 12px; }
             .file-table td .file-cell { display: flex; align-items: center; height: 36px; }
+            .file-table td .hex-file-cell { display: flex; align-items: center; height: 36px; font-size: 12px; color: var(--text-muted); word-break: break-all; }
+            .file-table input[readonly] { background: #f1f5f9; color: var(--text-muted); cursor: default; }
             .file-table input[type="button"] { height: 32px; font-size: 12px; padding: 0 10px; width: 100%; }
             .file-table progress {
                 width: 100%;
@@ -582,8 +583,10 @@
                             </thead>
                             <tbody id="tableBody"></tbody>
                         </table>
-                        <div style="margin-top: 12px; padding-left: 8px;">
+                        <div style="margin-top: 12px; padding-left: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <button class="btn-default btn-sm" type="button" id="addFile" data-i18n-value="table.addFile">添加文件</button>
+                            <button class="btn-default btn-sm" type="button" id="addHexFile" data-i18n-value="table.addHexFile">添加 HEX 文件</button>
+                            <input type="file" id="hexFileInput" accept=".hex" style="display: none" />
                         </div>
                     </div>
 
@@ -613,6 +616,10 @@
                                 </select>
                             </div>
                         </div>
+                        <label class="checkbox-label" style="margin-top: 12px; padding-left: 4px;">
+                            <input type="checkbox" id="eraseAll" />
+                            <span data-i18n="flash.eraseAll">擦除全部</span>
+                        </label>
                     </div>
 
                     <div class="hidden" id="programBtnWrap">

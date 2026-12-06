@@ -34,7 +34,9 @@ const translations: Record<Lang, Record<string, string>> = {
     "table.action": "Action",
     "table.progress": "Progress",
     "table.addFile": "Add File",
+    "table.addHexFile": "Add HEX File",
     "table.remove": "Remove",
+    "table.hexInfo": "{name} ({bytes} bytes)",
 
     // Flash options
     "flash.mode": "Flash Mode:",
@@ -43,6 +45,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "flash.program": "Program",
     "flash.keep": "keep",
     "flash.detect": "detect",
+    "flash.eraseAll": "Erase all",
 
     // Console section
     "console.title": "Console",
@@ -69,6 +72,11 @@ const translations: Record<Lang, Record<string, string>> = {
     "validate.offsetInvalid": "Offset field in row {row} is not a valid address!",
     "validate.offsetDuplicate": "Offset field in row {row} is already in use!",
     "validate.noFile": "No file selected for row {row}!",
+    "validate.noFileSelected": "No file selected!",
+    "validate.binOnly": "Add File only accepts .bin files. Use Add HEX File for a .hex file.",
+    "validate.hexOnly": "Add HEX File only accepts .hex files.",
+    "validate.hexReadFailed": "Could not read HEX file.",
+    "validate.hexNoData": "Intel HEX file contains no data.",
 
     // Language switcher
     "lang.switch": "中文",
@@ -104,7 +112,9 @@ const translations: Record<Lang, Record<string, string>> = {
     "table.action": "操作",
     "table.progress": "进度",
     "table.addFile": "添加文件",
+    "table.addHexFile": "添加 HEX 文件",
     "table.remove": "移除",
+    "table.hexInfo": "{name}（{bytes} 字节）",
 
     // Flash options
     "flash.mode": "Flash 模式：",
@@ -113,6 +123,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "flash.program": "烧录",
     "flash.keep": "保持不变",
     "flash.detect": "自动检测",
+    "flash.eraseAll": "擦除全部",
 
     // Console section
     "console.title": "控制台",
@@ -138,6 +149,11 @@ const translations: Record<Lang, Record<string, string>> = {
     "validate.offsetInvalid": "第 {row} 行的地址字段不是有效地址！",
     "validate.offsetDuplicate": "第 {row} 行的地址已被使用！",
     "validate.noFile": "第 {row} 行未选择文件！",
+    "validate.noFileSelected": "请先选择文件！",
+    "validate.binOnly": "添加文件只支持 .bin 文件，.hex 文件请使用“添加 HEX 文件”。",
+    "validate.hexOnly": "添加 HEX 文件只支持 .hex 文件。",
+    "validate.hexReadFailed": "无法读取 HEX 文件。",
+    "validate.hexNoData": "Intel HEX 文件中没有数据。",
 
     // Language switcher
     "lang.switch": "EN",
