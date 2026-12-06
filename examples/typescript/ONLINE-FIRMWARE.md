@@ -73,7 +73,11 @@ https://dl.acenova.tech/metamate/firmware/0.1.8/merged.bin
      - 操作 Methods：`GET, HEAD`
      - Allow-Headers：`*`
      - Expose-Headers：`Content-Length`
-   - 或者用反向代理把 `/metamate` 转发到 `https://dl.acenova.tech/metamate`。
+   - 或者用反向代理把 `/metamate` 转发到 `https://dl.acenova.tech/metamate`，并以
+     `?fwOrigin=https://<工具域名>` 打开页面（非 acenova 域名下默认会请求 `dl.acenova.tech`
+     绝对地址，不加参数时路径反代不会生效）。
+
+   `.proxyrc.json` 仅用于本地开发（由 Parcel 开发服务器读取），不会打进 `dist/`，生产环境不需要也无法使用它。
 
 ## 本地开发
 

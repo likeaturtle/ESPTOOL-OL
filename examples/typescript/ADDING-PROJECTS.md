@@ -207,12 +207,53 @@ print(json.dumps(manifest, indent=2))
 
 ---
 
-## 5. 本仓库改动（本地开发需要）：补充开发代理
+## 5. 本仓库改动（仅本地开发）：补充开发代理
 
-本地 `npm run dev` 会把固件请求当作同源请求处理，由
-[`examples/typescript/.proxyrc.json`](./.proxyrc.json) 转发到 `dl.acenova.tech`。
-该文件目前只为 `/metamate` 配置了代理，**新增项目的路径前缀不同时**（例如 `/hevis`），
-需要补一条：
+### 5.1 为什么本地开发需要代理
+
+本地 `npm run dev` 时页面运行在 `http://localhost:1234`，而固件在 `https://dl.acenova.tech`，
+两者不同源。前端在 localhost 下会把固件请求发到同源的 `/metamate/...`，由 Parcel 开发服务器按
+[`.proxyrc.json`](./.proxyrc.json) 转发到 `dl.acenova.tech`，从而避免本地调试时的跨域问题。
+
+`.proxyrc.json` **只被 Parcel 开发服务器读取**，不会打进 `dist/`；上传到云服务器后它不起任何作用。
+生产环境是否还需要代理，取决于前端部署在哪里（见 5.2）。
+
+### 5.2 生产（云服务器）需不需要代理？
+
+| 前端部署位置 | 固件请求是否同源 | 是否需要代理 / CORS |
+| --- | --- | --- |
+| `https://dl.acenova.tech/<任意路径>/`（推荐） | 是 | **不需要** |
+| 其它域名（GitHub Pages、独立云服务器等） | 否 | **需要**：给 COS 配 CORS，或服务器反代 + `?fwOrigin=` |
+
+- 部署在 `dl.acenova.tech` 同源路径下时，前端检测到 acenova 域名会直接用当前 origin 请求
+  `/metamate/...`，静态页面与固件同源，**云服务器上也不需要任何代理或 CORS 配置**。
+- 只有在“前端换到另一个域名”时才有跨域问题，处理方式与本地开发不同（不是改 `.proxyrc.json`）：
+
+  **方案 A（最简）**：在 COS 控制台给存储桶配置 CORS，允许前端域名跨域 GET 固件（配置示例见
+  [ONLINE-FIRMWARE.md](./ONLINE-FIRMWARE.md)）。
+
+  **方案 B（同源反代）**：在服务器（nginx/Cloudflare）把 `/metamate`、`/hevis` 等路径反代到
+  `https://dl.acenova.tech`，并以 `?fwOrigin=https://<你的域名>` 打开页面，让前端把固件源切换为同源。
+  如果不加 `?fwOrigin=`，前端在非 acenova 域名下默认仍会请求 `https://dl.acenova.tech` 绝对地址，
+  服务器上的路径反代不会生效。示例：
+
+  ```nginx
+  location /metamate/ {
+      proxy_pass https://dl.acenova.tech/metamate/;
+      proxy_set_header Host dl.acenova.tech;
+  }
+  location /hevis/ {
+      proxy_pass https://dl.acenova.tech/hevis/;
+      proxy_set_header Host dl.acenova.tech;
+  }
+  ```
+
+  若不想每次手动带参数，也可以把该域名加入 `firmware.ts` 的 `firmwareOrigin()` 判定逻辑。
+
+### 5.3 本地新增项目时的代理配置
+
+`.proxyrc.json` 目前只为 `/metamate` 配置了代理，**新项目路径前缀不同时**（例如 `/hevis`）需要补一条，
+否则本地开发会 404（生产同源部署不受影响）：
 
 ```json
 {
@@ -228,8 +269,6 @@ print(json.dumps(manifest, indent=2))
   }
 }
 ```
-
-生产环境部署在 `dl.acenova.tech` 同源路径下时不需要代理。
 
 ---
 
