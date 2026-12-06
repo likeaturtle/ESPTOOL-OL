@@ -17,6 +17,7 @@
 - WebUI: restyle Add File / Add HEX File as borderless underlined text buttons aligned to the right of the file table.
 - WebUI: tighten the excessive blank space above the file table header and above the Add File / Add HEX File links.
 - WebUI: fix the bottom flash button collapsing after the Program panel was split into modules; it is now wrapped in a button group like the other primary buttons (42px height, full width).
+- Docs: explain that a different subdomain (e.g. `esptool.acenova.tech` vs `dl.acenova.tech`) is not same-origin: the page requests firmware from its own origin, so that subdomain must serve/proxy the firmware paths (or use `?fwOrigin=` plus CORS).
 - Docs: clarify that `.proxyrc.json` is a Parcel dev-server-only proxy: same-origin production deployments need no proxy/CORS, while other domains need COS CORS or a server-side reverse proxy plus `?fwOrigin=`.
 - Docs: add `examples/typescript/ADDING-PROJECTS.md`, a step-by-step guide for adding a new firmware project. It states up front that the repository only needs two changes (`FIRMWARE_PROJECTS` plus the optional `.proxyrc.json` dev proxy) and separates those from the firmware-side release work (firmware layout, chip/partition check scripts, `version.json` generation) and the verification checklist.
 - WebUI: separate the Program panel modules (connection, firmware picker, file table, flash settings, flash button) with horizontal dividers so the form is easier to scan.

@@ -223,6 +223,7 @@ print(json.dumps(manifest, indent=2))
 | 前端部署位置 | 固件请求是否同源 | 是否需要代理 / CORS |
 | --- | --- | --- |
 | `https://dl.acenova.tech/<任意路径>/`（推荐） | 是 | **不需要** |
+| 其它 `*.acenova.tech` 子域（如 `esptool.acenova.tech`） | 不同 host，但页面会被当作“固件域”向自身 origin 请求 `/metamate/...` | 该子域能提供固件路径（同桶/CDN 回源或反代）即可，**无需 CORS**；否则需回源/反代，或 `?fwOrigin=` + CORS |
 | 其它域名（GitHub Pages、独立云服务器等） | 否 | **需要**：给 COS 配 CORS，或服务器反代 + `?fwOrigin=` |
 
 - 部署在 `dl.acenova.tech` 同源路径下时，前端检测到 acenova 域名会直接用当前 origin 请求

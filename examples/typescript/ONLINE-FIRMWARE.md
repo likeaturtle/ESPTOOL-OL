@@ -79,6 +79,23 @@ https://dl.acenova.tech/metamate/firmware/0.1.8/merged.bin
 
    `.proxyrc.json` 仅用于本地开发（由 Parcel 开发服务器读取），不会打进 `dist/`，生产环境不需要也无法使用它。
 
+### 同源判定与子域名部署
+
+同源要求「协议 + 主机 + 端口」完全一致，因此 `https://esptool.acenova.tech` 与
+`https://dl.acenova.tech` **不是同源**（不同子域 = 不同 host）。
+
+当前实现会把 `*.acenova.tech` 域名视作固件域名，直接向**当前页面的 origin** 请求
+`/metamate/firmware/...`。所以：
+
+- 如果 `esptool.acenova.tech` 本身也能提供这些固件路径（例如同一个 COS 桶 / 同一 CDN 回源，
+  或在 esptool 服务器上把 `/metamate`、`/hevis` 反代到 `dl.acenova.tech`），则可以正常使用，
+  浏览器视角是同源请求，**不需要 CORS**；
+- 如果该子域没有这些固件路径，则会 404 或下载到非固件内容（提示“不是有效的 ESP 固件镜像”）。
+  此时可以选择：
+  1. 把前端部署到 `https://dl.acenova.tech/<子路径>/`（推荐，天然同源）；
+  2. 让 `esptool.acenova.tech` 回源/反代到同一个 COS 桶；
+  3. 或者用 `?fwOrigin=https://dl.acenova.tech` 打开页面，并在 COS 配置 CORS（页面跨域直连固件域名）。
+
 ## 本地开发
 
 ```bash
