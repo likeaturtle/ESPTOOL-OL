@@ -520,6 +520,19 @@
             }
             .inline-row select { flex: 1; }
 
+            /* Program panel modules: separated by horizontal dividers */
+            #program { gap: 0; }
+            .program-section {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+                padding-top: 20px;
+            }
+            .program-section:not(.hidden) ~ .program-section:not(.hidden) {
+                border-top: 1px solid var(--border-color);
+                margin-top: 20px;
+            }
+
             /* Online firmware picker */
             .fw-picker { display: flex; flex-direction: column; gap: 16px; }
             .fw-status {
@@ -608,6 +621,7 @@
                         <span data-i18n="program.title">烧录</span>
                     </h2>
 
+                    <div class="program-section" id="connectSection">
                     <div class="input-group" id="baudrateGroup">
                         <label for="baudrates" id="lblBaudrate" data-i18n="program.baudrate">波特率</label>
                         <select id="baudrates">
@@ -644,9 +658,10 @@
                         <button class="close-btn" aria-label="close" onclick="document.getElementById('alertDiv').classList.add('hidden')">&times;</button>
                         <span id="alertmsg"></span>
                     </div>
+                    </div>
 
                     <!-- Online firmware source (same origin as dl.acenova.tech) -->
-                    <div class="fw-picker hidden" id="firmwarePicker">
+                    <div class="program-section fw-picker hidden" id="firmwarePicker">
                         <div class="fw-status info" id="fwStatus" role="status" aria-live="polite"></div>
                         <div class="grid-3-col">
                             <div class="input-group" id="projectGroup">
@@ -681,7 +696,7 @@
                     </div>
 
                     <!-- Files section (shown after connect) -->
-                    <div id="files" class="hidden">
+                    <div id="files" class="program-section hidden">
                         <table class="file-table" id="fileTable">
                             <thead>
                                 <tr>
@@ -700,7 +715,7 @@
                         </div>
                     </div>
 
-                    <div class="hidden" id="flashSettings">
+                    <div class="program-section hidden" id="flashSettings">
                         <div class="grid-3-col">
                             <div class="input-group">
                                 <label for="flashMode" id="lblFlashMode" data-i18n="flash.mode">Flash 模式</label>
@@ -732,7 +747,7 @@
                         </label>
                     </div>
 
-                    <div class="hidden" id="programBtnWrap">
+                    <div class="program-section hidden" id="programBtnWrap">
                         <button class="btn-primary" type="button" id="programButton" data-i18n-value="flash.program" style="width:100%">
                             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                             烧录
