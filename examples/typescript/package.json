@@ -1,6 +1,7 @@
 {
   "name": "typescript",
   "version": "1.0.0",
+  "type": "module",
   "description": "This an example of using esptool-js with parcel and typescript",
   "source": "src/index.html",
   "scripts": {

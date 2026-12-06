@@ -26,13 +26,24 @@ const baudrateGroup = document.getElementById("baudrateGroup");
 const consoleBaudGroup = document.getElementById("consoleBaudGroup");
 const lblConsoleFor = document.getElementById("lblConsoleFor");
 const lblConnTo = document.getElementById("lblConnTo");
-const table = document.getElementById("fileTable") as HTMLTableElement;
+const tableBody = document.getElementById("tableBody") as HTMLTableSectionElement;
 const alertDiv = document.getElementById("alertDiv");
 const flashMode = document.getElementById("flashMode") as HTMLSelectElement;
 const flashFreq = document.getElementById("flashFreq") as HTMLSelectElement;
 const flashSize = document.getElementById("flashSize") as HTMLSelectElement;
 
 const debugLogging = document.getElementById("debugLogging") as HTMLInputElement;
+
+// Online firmware picker
+const projectSelect = document.getElementById("projectSelect") as HTMLSelectElement;
+const versionModeSelect = document.getElementById("versionMode") as HTMLSelectElement;
+const versionGroup = document.getElementById("versionGroup");
+const customVersionGroup = document.getElementById("customVersionGroup");
+const customVersionInput = document.getElementById("customVersion") as HTMLInputElement;
+const versionOptions = document.getElementById("versionOptions") as HTMLDataListElement;
+const fwModeSelect = document.getElementById("fwMode") as HTMLSelectElement;
+const fwStatus = document.getElementById("fwStatus");
+const fwRetryButton = document.getElementById("fwRetry") as HTMLButtonElement;
 
 // This is a frontend example of Esptool-JS using local bundle file
 // To optimize use a CDN hosted version like
@@ -50,6 +61,21 @@ import {
 } from "../../../lib";
 import { serial } from "web-serial-polyfill";
 import { t, initI18n, onLanguageChange } from "./i18n";
+import {
+  FIRMWARE_FILE_NAMES,
+  FIRMWARE_PROJECTS,
+  FirmwareError,
+  FirmwareMode,
+  FirmwareProject,
+  LATEST_VERSION,
+  ResolvedFirmware,
+  chipFamily,
+  downloadFirmware,
+  firmwareHostSupported,
+  formatBytes,
+  normalizeVersion,
+  resolveFirmware,
+} from "./firmware";
 
 const serialLib = !navigator.serial && navigator.usb ? serial : navigator.serial;
 const useWebUsb = document.getElementById("useWebUsb") as HTMLInputElement;
@@ -66,6 +92,31 @@ let transport: Transport;
 let chip: string = null;
 let esploader: ESPLoader;
 
+/** One selection of the online firmware picker. */
+interface FirmwareSelection {
+  project: FirmwareProject;
+  version: string;
+  mode: FirmwareMode;
+}
+
+/** A downloaded firmware image together with its resolved metadata. */
+interface LoadedFirmware {
+  resolved: ResolvedFirmware;
+  data: Uint8Array;
+}
+
+let firmwareSelection: FirmwareSelection | null = null;
+let loadedFirmware: LoadedFirmware | null = null;
+let firmwareState: "idle" | "loading" | "ready" | "error" = "idle";
+let firmwareError: FirmwareError | null = null;
+let firmwareResolving: ResolvedFirmware | null = null;
+let firmwareProgress: { loaded: number; total: number } | null = null;
+let firmwareRequestId = 0;
+let firmwareAbort: AbortController | null = null;
+let firmwareTimer: number | undefined;
+/** Downloaded firmwares for this session, keyed by URL + manifest hash. */
+const firmwareCache = new Map<string, Uint8Array>();
+
 traceButton.classList.add("hidden");
 consoleStopButton.classList.add("hidden");
 resetButton.classList.add("hidden");
@@ -75,7 +126,11 @@ programBtnWrap.classList.add("hidden");
 
 // Initialize i18n — must run after DOM elements are available
 initI18n();
-onLanguageChange(updateConnLabel);
+onLanguageChange(() => {
+  updateConnLabel();
+  renderVersionOptions(selectedProject());
+  renderFirmwareStatus();
+});
 
 // Update "Connected to device: <chip>" label with current language + chip name
 function updateConnLabel() {
@@ -93,8 +148,8 @@ function updateConnLabel() {
 /** File input that stores the selected binary image and its name. */
 type SelectedFileInput = HTMLInputElement & { data?: Uint8Array; fileName?: string };
 
-/** Table row that may hold a parsed HEX region. */
-type ImageRow = HTMLTableRowElement & { imageData?: Uint8Array };
+/** Table row that may hold a parsed HEX region or a downloaded firmware image. */
+type ImageRow = HTMLTableRowElement & { imageData?: Uint8Array; fwData?: Uint8Array };
 
 /**
  * Show the program alert.
@@ -113,6 +168,484 @@ function showAlert(message: string) {
  */
 function hideAlert() {
   alertDiv.classList.add("hidden");
+}
+
+/**
+ * The project entry currently selected in the dropdown.
+ * @returns {FirmwareProject | null} Selected project, or null in manual mode.
+ */
+function selectedProject(): FirmwareProject | null {
+  return FIRMWARE_PROJECTS.find((project) => project.id === projectSelect.value) ?? null;
+}
+
+/**
+ * Fill the version suggestion list with the known versions of a project.
+ * @param {FirmwareProject | null} project Selected project.
+ * @returns {void}
+ */
+function renderVersionSuggestions(project: FirmwareProject | null) {
+  versionOptions.innerHTML = "";
+  if (!project) return;
+  for (const version of project.versions) {
+    const option = document.createElement("option");
+    option.value = version;
+    versionOptions.appendChild(option);
+  }
+}
+
+/**
+ * Rebuild the version dropdown: latest, the project's known versions, then the
+ * custom-version entry. The current selection is kept when it still exists.
+ * @param {FirmwareProject | null} project Selected project.
+ * @returns {void}
+ */
+function renderVersionOptions(project: FirmwareProject | null) {
+  const previous = versionModeSelect.value;
+  versionModeSelect.innerHTML = "";
+
+  const latestOption = document.createElement("option");
+  latestOption.value = LATEST_VERSION;
+  latestOption.textContent = t("fw.versionLatest");
+  versionModeSelect.appendChild(latestOption);
+
+  if (project) {
+    for (const version of project.versions) {
+      const option = document.createElement("option");
+      option.value = version;
+      option.textContent = version;
+      versionModeSelect.appendChild(option);
+    }
+  }
+
+  const customOption = document.createElement("option");
+  customOption.value = "custom";
+  customOption.textContent = t("fw.versionCustom");
+  versionModeSelect.appendChild(customOption);
+
+  const values = Array.from(versionModeSelect.options).map((option) => option.value);
+  versionModeSelect.value = values.includes(previous) ? previous : LATEST_VERSION;
+}
+
+/**
+ * Toggle the custom version input; it is only shown when "custom" is selected.
+ * @returns {void}
+ */
+function toggleCustomVersion() {
+  const custom = versionModeSelect.value === "custom";
+  customVersionGroup.classList.toggle("hidden", !custom);
+  versionGroup.classList.toggle("full-width", !custom);
+  if (custom) customVersionInput.focus();
+}
+
+/**
+ * Read the current picker state and validate the version input.
+ * @returns {{ selection: FirmwareSelection } | { message: string } | null} Selection, validation error, or null in manual mode.
+ */
+function currentFirmwareSelection(): { selection: FirmwareSelection } | { message: string } | null {
+  const project = selectedProject();
+  if (!project) return null;
+  const mode = fwModeSelect.value as FirmwareMode;
+  if (versionModeSelect.value !== "custom") {
+    // "latest" or one of the known versions listed in the dropdown.
+    const selected = versionModeSelect.value;
+    const version = selected === LATEST_VERSION ? LATEST_VERSION : normalizeVersion(selected);
+    if (!version) return { message: t("fw.error.version") };
+    return { selection: { project, version, mode } };
+  }
+  const version = normalizeVersion(customVersionInput.value);
+  if (!version) return { message: t("fw.error.version") };
+  return { selection: { project, version, mode } };
+}
+
+/**
+ * Download progress text for the status line.
+ * @returns {string} Localized progress text.
+ */
+function firmwareProgressText(): string {
+  if (!firmwareProgress) return "";
+  const { loaded, total } = firmwareProgress;
+  if (total > 0) {
+    return t("fw.status.progress", {
+      percent: Math.min(100, Math.round((loaded / total) * 100)),
+      loaded: formatBytes(loaded),
+      total: formatBytes(total),
+    });
+  }
+  return t("fw.status.progressUnknown", { loaded: formatBytes(loaded) });
+}
+
+/**
+ * Localized message for a firmware failure.
+ * @param {FirmwareError} error Failure.
+ * @returns {string} Localized message.
+ */
+function firmwareErrorMessage(error: FirmwareError): string {
+  const details = error.details;
+  switch (error.kind) {
+    case "version":
+      // Re-resolve through t() so the message follows language changes.
+      return t("fw.error.version");
+    case "http":
+      return t("fw.error.http", { status: details.status ?? error.status ?? "" });
+    case "size":
+      return t("fw.error.size", { expected: details.expected ?? "", actual: details.actual ?? "" });
+    case "checksum":
+      return t("fw.error.checksum");
+    case "image":
+      return t("fw.error.image");
+    case "chip":
+      return t("fw.error.imageChip", {
+        project: details.project ?? "",
+        expected: details.expected ?? "",
+        actual: details.actual ?? "",
+      });
+    default:
+      return t("fw.error.network", { error: error.message });
+  }
+}
+
+/**
+ * Canonical chip family of the connected device. `chip` holds the descriptive
+ * string from `ESPLoader.main()` (for example `ESP32-S3 (QFN56) (revision v0.2)`),
+ * so prefer `esploader.chip.CHIP_NAME` and otherwise normalize the description.
+ * @returns {string | null} Chip family such as `ESP32-S3`, or null when not connected.
+ */
+function connectedChipFamily(): string | null {
+  const canonical = esploader?.chip?.CHIP_NAME;
+  if (canonical) return chipFamily(canonical);
+  if (chip) return chipFamily(chip);
+  return null;
+}
+
+/**
+ * True when a downloaded firmware does not match the connected chip. Only the
+ * chip family is compared, so package/revision suffixes such as
+ * `(QFN56) (revision v0.2)` do not block a valid ESP32-S3.
+ * @returns {{ expected: string; actual: string } | null} Mismatch details, or null.
+ */
+function chipMismatch(): { expected: string; actual: string } | null {
+  if (!loadedFirmware || !transport) return null;
+  const actual = connectedChipFamily();
+  if (!actual) return null;
+  const expected = chipFamily(loadedFirmware.resolved.project.chip);
+  if (!expected || actual === expected) return null;
+  return { expected, actual };
+}
+
+/**
+ * Update the firmware status box and the retry button.
+ * @param {"info" | "ok" | "warn" | "error"} kind Visual style.
+ * @param {string} message Status text.
+ * @param {boolean} retry Whether to show the retry button.
+ * @returns {void}
+ */
+function setFirmwareStatus(kind: "info" | "ok" | "warn" | "error", message: string, retry: boolean) {
+  fwStatus.className = `fw-status ${kind}`;
+  fwStatus.textContent = message;
+  fwRetryButton.classList.toggle("hidden", !retry);
+}
+
+/**
+ * Render the firmware status box from the current state.
+ * @returns {void}
+ */
+function renderFirmwareStatus() {
+  if (firmwareState === "loading") {
+    const resolved = firmwareResolving;
+    if (!resolved) {
+      setFirmwareStatus(
+        "info",
+        t("fw.status.resolving", {
+          project: firmwareSelection?.project.name ?? "",
+          version: firmwareSelection?.version ?? "",
+        }),
+        false,
+      );
+      return;
+    }
+    setFirmwareStatus(
+      "info",
+      t("fw.status.loading", {
+        project: resolved.project.name,
+        version: resolved.version,
+        file: FIRMWARE_FILE_NAMES[resolved.mode],
+        progress: firmwareProgressText(),
+      }),
+      false,
+    );
+    return;
+  }
+
+  if (firmwareState === "error" && firmwareError) {
+    setFirmwareStatus("error", firmwareErrorMessage(firmwareError), true);
+    return;
+  }
+
+  if (firmwareState === "ready" && loadedFirmware) {
+    const { resolved, data } = loadedFirmware;
+    const offset = resolved.mode === "full" ? resolved.project.fullOffset : resolved.project.updateOffset;
+    const base =
+      t("fw.status.ready", {
+        project: resolved.project.name,
+        version: resolved.version,
+        file: FIRMWARE_FILE_NAMES[resolved.mode],
+        size: formatBytes(data.length),
+        address: formatAddress(offset),
+      }) + (resolved.expectedSha256 ? t("fw.status.verified") : "");
+    const mismatch = chipMismatch();
+    if (mismatch) {
+      setFirmwareStatus(
+        "warn",
+        base + t("fw.status.chipMismatch", { ...mismatch, project: resolved.project.name }),
+        false,
+      );
+    } else {
+      setFirmwareStatus("ok", base, false);
+    }
+    return;
+  }
+
+  if (selectedProject()) {
+    setFirmwareStatus("info", t("fw.status.idle"), false);
+  } else {
+    setFirmwareStatus("info", t(firmwareHostSupported() ? "fw.status.manual" : "fw.status.offOrigin"), false);
+  }
+}
+
+/**
+ * Remove the online firmware row from the flash table.
+ * @returns {void}
+ */
+function removeFirmwareRows() {
+  for (let index = tableBody.rows.length - 1; index >= 0; index--) {
+    if (tableBody.rows[index].dataset.kind === "firmware") {
+      tableBody.deleteRow(index);
+    }
+  }
+}
+
+/**
+ * Add (or clear) the read-only row that holds a downloaded firmware image.
+ * The address is fixed by the flash method so a full image can never be
+ * written to the application partition and vice versa.
+ * @param {Uint8Array | null} data Firmware bytes, or null to remove the row.
+ * @param {ResolvedFirmware | null} resolved Resolved metadata for the row label.
+ * @returns {void}
+ */
+function setFirmwareRow(data: Uint8Array | null, resolved: ResolvedFirmware | null) {
+  removeFirmwareRows();
+  if (!data || !resolved) {
+    if (tableBody.rows.length === 0) addBlankFileRow();
+    return;
+  }
+
+  const row = tableBody.insertRow(0) as ImageRow;
+  row.dataset.kind = "firmware";
+  row.fwData = data;
+
+  // Column 1 - Address, forced by the flash method
+  const addressCell = row.insertCell(0);
+  const addressInput = document.createElement("input");
+  addressInput.type = "text";
+  addressInput.readOnly = true;
+  addressInput.title = t("fw.addressAuto");
+  addressInput.value = formatAddress(
+    resolved.mode === "full" ? resolved.project.fullOffset : resolved.project.updateOffset,
+  );
+  addressCell.appendChild(addressInput);
+
+  // Column 2 - Firmware label
+  const fileCell = row.insertCell(1);
+  fileCell.classList.add("fw-file-cell");
+  const name = document.createElement("div");
+  name.className = "fw-name";
+  name.textContent = `${resolved.project.name} ${resolved.version} · ${FIRMWARE_FILE_NAMES[resolved.mode]}`;
+  const meta = document.createElement("div");
+  meta.className = "fw-meta";
+  meta.textContent =
+    formatBytes(data.length) + (resolved.expectedSha256 ? ` · SHA-256 ${resolved.expectedSha256.slice(0, 12)}…` : "");
+  fileCell.appendChild(name);
+  fileCell.appendChild(meta);
+  fileCell.title = `${name.textContent}\n${meta.textContent}`;
+
+  // Column 3 - No remove button: switch the project dropdown to "manual" instead
+  const actionCell = row.insertCell(2);
+  actionCell.classList.add("action-cell");
+
+  addProgressCell(row);
+}
+
+/**
+ * Cancel the running download and reset the picker to an idle state.
+ * @returns {void}
+ */
+function resetFirmwareState() {
+  firmwareAbort?.abort();
+  firmwareAbort = null;
+  firmwareRequestId++;
+  loadedFirmware = null;
+  firmwareResolving = null;
+  firmwareProgress = null;
+  firmwareError = null;
+  firmwareState = "idle";
+  setFirmwareRow(null, null);
+  renderFirmwareStatus();
+}
+
+/**
+ * Cache key that also changes when the manifest digest changes, so a new
+ * `latest` release is never served from memory.
+ * @param {ResolvedFirmware} resolved Resolved firmware metadata.
+ * @returns {string} Cache key.
+ */
+function firmwareCacheKey(resolved: ResolvedFirmware): string {
+  return `${resolved.url}#${resolved.expectedSha256 ?? ""}`;
+}
+
+/**
+ * Store a verified firmware, render the table row and update the status.
+ * @param {ResolvedFirmware} resolved Resolved firmware metadata.
+ * @param {Uint8Array} data Verified firmware bytes.
+ * @returns {void}
+ */
+function finishFirmwareLoad(resolved: ResolvedFirmware, data: Uint8Array) {
+  loadedFirmware = { resolved, data };
+  firmwareResolving = null;
+  firmwareProgress = null;
+  firmwareState = "ready";
+  setFirmwareRow(data, resolved);
+  renderFirmwareStatus();
+}
+
+/**
+ * Download the firmware matching the current picker selection.
+ * @returns {Promise<void>} Resolves when the download finishes or fails.
+ */
+async function loadSelectedFirmware() {
+  const current = currentFirmwareSelection();
+  if (current === null) {
+    firmwareSelection = null;
+    resetFirmwareState();
+    return;
+  }
+  if ("message" in current) {
+    firmwareAbort?.abort();
+    firmwareRequestId++;
+    firmwareSelection = null;
+    loadedFirmware = null;
+    firmwareResolving = null;
+    firmwareProgress = null;
+    firmwareError = new FirmwareError("version", current.message);
+    firmwareState = "error";
+    setFirmwareRow(null, null);
+    renderFirmwareStatus();
+    return;
+  }
+
+  const { project, version, mode } = current.selection;
+  const requestId = ++firmwareRequestId;
+  firmwareAbort?.abort();
+  const controller = new AbortController();
+  firmwareAbort = controller;
+
+  firmwareSelection = { project, version, mode };
+  loadedFirmware = null;
+  firmwareResolving = null;
+  firmwareProgress = null;
+  firmwareError = null;
+  firmwareState = "loading";
+  setFirmwareRow(null, null);
+  renderFirmwareStatus();
+
+  try {
+    const resolved = await resolveFirmware(project, version, mode, { signal: controller.signal });
+    if (requestId !== firmwareRequestId) return;
+    firmwareResolving = resolved;
+    renderFirmwareStatus();
+
+    const cached = firmwareCache.get(firmwareCacheKey(resolved));
+    if (cached) {
+      finishFirmwareLoad(resolved, cached);
+      return;
+    }
+
+    const data = await downloadFirmware(resolved, {
+      signal: controller.signal,
+      onProgress: (loaded, total) => {
+        if (requestId !== firmwareRequestId) return;
+        firmwareProgress = { loaded, total };
+        renderFirmwareStatus();
+      },
+    });
+    if (requestId !== firmwareRequestId) return;
+
+    firmwareCache.set(firmwareCacheKey(resolved), data);
+    finishFirmwareLoad(resolved, data);
+  } catch (error) {
+    if (controller.signal.aborted || requestId !== firmwareRequestId) return;
+    firmwareResolving = null;
+    firmwareProgress = null;
+    firmwareState = "error";
+    firmwareError =
+      error instanceof FirmwareError
+        ? error
+        : new FirmwareError("network", error instanceof Error ? error.message : String(error), {
+            error: error instanceof Error ? error.message : String(error),
+          });
+    setFirmwareRow(null, null);
+    renderFirmwareStatus();
+  }
+}
+
+/**
+ * Schedule a firmware load; text input is debounced, dropdowns load immediately.
+ * @param {boolean} immediate Load right away.
+ * @returns {void}
+ */
+function scheduleFirmwareLoad(immediate: boolean) {
+  window.clearTimeout(firmwareTimer);
+  if (immediate) {
+    void loadSelectedFirmware();
+    return;
+  }
+  firmwareTimer = window.setTimeout(() => void loadSelectedFirmware(), 450);
+}
+
+/**
+ * Populate the project dropdown and wire up the picker events.
+ * @returns {void}
+ */
+function initFirmwarePicker() {
+  const firstProject = FIRMWARE_PROJECTS[0];
+  for (const project of FIRMWARE_PROJECTS) {
+    const option = document.createElement("option");
+    option.value = project.id;
+    option.textContent = project.name;
+    projectSelect.appendChild(option);
+  }
+  // Only auto-download on an origin that can reach the firmware host without
+  // CORS; elsewhere fall back to manual file selection.
+  const autoLoad = firmwareHostSupported();
+  if (firstProject && autoLoad) {
+    projectSelect.value = firstProject.id;
+  }
+  renderVersionOptions(selectedProject());
+  renderVersionSuggestions(selectedProject());
+  toggleCustomVersion();
+  renderFirmwareStatus();
+
+  projectSelect.addEventListener("change", () => {
+    renderVersionOptions(selectedProject());
+    renderVersionSuggestions(selectedProject());
+    scheduleFirmwareLoad(true);
+  });
+  fwModeSelect.addEventListener("change", () => scheduleFirmwareLoad(true));
+  versionModeSelect.addEventListener("change", () => {
+    toggleCustomVersion();
+    scheduleFirmwareLoad(true);
+  });
+  customVersionInput.addEventListener("input", () => scheduleFirmwareLoad(false));
+  fwRetryButton.onclick = () => scheduleFirmwareLoad(true);
 }
 
 /**
@@ -142,6 +675,7 @@ function isHexRow(row: HTMLTableRowElement): boolean {
 function imageFromRow(row: ImageRow): { address: number; data: Uint8Array | undefined } {
   const offsetInput = row.cells[0].querySelector("input");
   const address = offsetInput instanceof HTMLInputElement ? parseInt(offsetInput.value) : NaN;
+  if (row.dataset.kind === "firmware") return { address, data: row.fwData };
   if (isHexRow(row)) return { address, data: row.imageData };
   const fileInput = row.cells[1].querySelector('input[type="file"]') as SelectedFileInput | null;
   return { address, data: fileInput?.data };
@@ -225,7 +759,9 @@ function populateFlashDropdowns() {
   flashFreq.options[0].selected = true;
 
   // Populate Flash Size dropdown
-  flashSize.innerHTML = `<option value="detect" data-i18n="flash.detect">${t("flash.detect")}</option><option value="keep" data-i18n="flash.keep">${t("flash.keep")}</option>`;
+  flashSize.innerHTML = `<option value="detect" data-i18n="flash.detect">${t(
+    "flash.detect",
+  )}</option><option value="keep" data-i18n="flash.keep">${t("flash.keep")}</option>`;
   const flashSizeKeys = Object.keys(esploader.chip.FLASH_SIZES).sort((a, b) => {
     const sizeOrder = [
       "256KB",
@@ -271,7 +807,20 @@ async function requestDevice() {
   return serialLib.requestPort({});
 }
 
+/**
+ * Start downloading the selected firmware when the user starts a flashing
+ * connection. Opening the page alone does not download anything, so console or
+ * browse-only visitors do not consume firmware traffic.
+ * @returns {void}
+ */
+function requestFirmwareForConnect() {
+  if (!selectedProject()) return;
+  if (loadedFirmware || firmwareState === "loading") return;
+  scheduleFirmwareLoad(true);
+}
+
 connectButton.onclick = async () => {
+  requestFirmwareForConnect();
   try {
     if (device === null) {
       device = await requestDevice();
@@ -298,6 +847,7 @@ connectButton.onclick = async () => {
     lblBaudrate.classList.add("hidden");
     baudrateGroup.classList.add("hidden");
     updateConnLabel();
+    renderFirmwareStatus();
     lblConnTo.classList.remove("hidden");
     connectButton.classList.add("hidden");
     traceButton.classList.remove("hidden");
@@ -373,9 +923,13 @@ function addRemoveCell(row: HTMLTableRowElement, includeButton: boolean) {
   cell.appendChild(button);
 }
 
-addFileButton.onclick = () => {
-  const rowCount = table.rows.length;
-  const row = table.insertRow(rowCount);
+/**
+ * Add an empty BIN row to the flash table.
+ * @returns {void}
+ */
+function addBlankFileRow() {
+  const rowCount = tableBody.rows.length;
+  const row = tableBody.insertRow(rowCount);
 
   //Column 1 - Offset
   const cell1 = row.insertCell(0);
@@ -398,9 +952,11 @@ addFileButton.onclick = () => {
   fileCell.appendChild(element2);
   cell2.appendChild(fileCell);
 
-  addRemoveCell(row, rowCount > 1);
+  addRemoveCell(row, rowCount > 0);
   addProgressCell(row);
-};
+}
+
+addFileButton.onclick = () => addBlankFileRow();
 
 /**
  * Append one read-only row for a contiguous HEX region.
@@ -410,7 +966,7 @@ addFileButton.onclick = () => {
  * @returns {void}
  */
 function appendHexRow(fileName: string, address: number, data: Uint8Array) {
-  const row = table.insertRow(table.rows.length) as ImageRow;
+  const row = tableBody.insertRow(tableBody.rows.length) as ImageRow;
   row.dataset.kind = "hex";
   row.imageData = data;
 
@@ -479,8 +1035,8 @@ hexFileInput.addEventListener("change", (evt: Event) => {
  * @param {HTMLTableRowElement} row Table row element to remove
  */
 function removeRow(row: HTMLTableRowElement) {
-  const rowIndex = Array.from(table.rows).indexOf(row);
-  table.deleteRow(rowIndex);
+  const rowIndex = Array.from(tableBody.rows).indexOf(row);
+  if (rowIndex >= 0) tableBody.deleteRow(rowIndex);
 }
 
 /**
@@ -511,6 +1067,7 @@ disconnectButton.onclick = async () => {
   alertDiv.classList.add("hidden");
   consoleDiv.classList.remove("hidden");
   cleanUp();
+  renderFirmwareStatus();
 };
 
 let isConsoleClosed = false;
@@ -607,7 +1164,9 @@ consoleStartButton.onclick = async () => {
 
   const deviceId = chip
     ? chip
-    : `VID:0x${deviceInfo.usbVendorId.toString(16).toUpperCase()} PID:0x${deviceInfo.usbProductId.toString(16).toUpperCase()}`;
+    : `VID:0x${deviceInfo.usbVendorId.toString(16).toUpperCase()} PID:0x${deviceInfo.usbProductId
+        .toString(16)
+        .toUpperCase()}`;
   lblConsoleFor.textContent = t("console.connected") + deviceId;
   lblConsoleFor.classList.remove("hidden");
   consoleBaudGroup.classList.add("hidden");
@@ -699,6 +1258,7 @@ consoleStopButton.onclick = async () => {
   lblConsoleFor.classList.add("hidden");
   programDiv.classList.remove("hidden");
   cleanUp();
+  renderFirmwareStatus();
 };
 
 /**
@@ -710,18 +1270,18 @@ function imagesToFlash(): { row: ImageRow; address: number; data: Uint8Array }[]
   const images: { row: ImageRow; address: number; data: Uint8Array }[] = [];
   const offsetArr: number[] = [];
 
-  for (let index = 1; index < table.rows.length; index++) {
-    const row = table.rows[index] as ImageRow;
+  for (let index = 0; index < tableBody.rows.length; index++) {
+    const row = tableBody.rows[index] as ImageRow;
     const image = imageFromRow(row);
     if (!isHexRow(row) && image.data == null) {
       // The empty placeholder BIN row added at startup is skipped so a HEX-only program can run.
       const addedByUser = row.cells[2].querySelector("input") != null;
-      if (addedByUser) return t("validate.noFile", { row: index });
+      if (addedByUser) return t("validate.noFile", { row: index + 1 });
       continue;
     }
-    if (image.data == null) return t("validate.noFile", { row: index });
-    if (Number.isNaN(image.address)) return t("validate.offsetInvalid", { row: index });
-    if (offsetArr.includes(image.address)) return t("validate.offsetDuplicate", { row: index });
+    if (image.data == null) return t("validate.noFile", { row: index + 1 });
+    if (Number.isNaN(image.address)) return t("validate.offsetInvalid", { row: index + 1 });
+    if (offsetArr.includes(image.address)) return t("validate.offsetDuplicate", { row: index + 1 });
     offsetArr.push(image.address);
     images.push({ row, address: image.address, data: image.data });
   }
@@ -731,6 +1291,23 @@ function imagesToFlash(): { row: ImageRow; address: number; data: Uint8Array }[]
 }
 
 programButton.onclick = async () => {
+  if (firmwareState === "loading") {
+    showAlert(t("fw.error.waitDownload"));
+    return;
+  }
+
+  const mismatch = chipMismatch();
+  if (mismatch) {
+    showAlert(
+      t("fw.error.chipBlocked", {
+        project: loadedFirmware?.resolved.project.name ?? "",
+        expected: mismatch.expected,
+        actual: mismatch.actual,
+      }),
+    );
+    return;
+  }
+
   const images = imagesToFlash();
 
   if (typeof images === "string") {
@@ -748,8 +1325,12 @@ programButton.onclick = async () => {
     progressBar.textContent = "0";
     progressBar.value = 0;
 
+    // Keep the column layout intact while flashing: hiding the whole action
+    // cell with display:none collapses the table by one column and the progress
+    // bar visually shifts into the "操作" column. Hide only the remove button.
+    const actionButton = image.row.cells[2].querySelector("input");
+    if (actionButton) actionButton.style.visibility = "hidden";
     image.row.cells[3].style.visibility = "visible";
-    image.row.cells[2].style.display = "none";
 
     fileArray.push({ data: image.data, address: image.address });
     progressBars.push(progressBar);
@@ -774,12 +1355,15 @@ programButton.onclick = async () => {
     console.error(e);
     term.writeln(`Error: ${e.message}`);
   } finally {
-    // Hide progress bars and show remove buttons
+    // Hide progress bars and show remove buttons again
     for (const image of images) {
       image.row.cells[3].style.visibility = "collapse";
-      image.row.cells[2].style.display = "initial";
+      const actionButton = image.row.cells[2].querySelector("input");
+      if (actionButton) actionButton.style.visibility = "";
     }
   }
 };
 
-addFileButton.onclick(this);
+// Create the initial empty BIN row and load the default firmware selection.
+addBlankFileRow();
+initFirmwarePicker();

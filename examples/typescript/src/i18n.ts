@@ -28,6 +28,43 @@ const translations: Record<Lang, Record<string, string>> = {
     "program.eraseFlash": "Erase Flash",
     "program.useWebUsb": "WebUSB (CH340)",
 
+    // Online firmware picker
+    "fw.project": "Project",
+    "fw.manual": "Manual file selection",
+    "fw.flashMethod": "Flash method",
+    "fw.modeUpdate": "Update firmware (update.bin)",
+    "fw.modeFull": "Full flash (merged.bin)",
+    "fw.version": "Version",
+    "fw.versionLatest": "latest (newest)",
+    "fw.versionCustom": "Custom version…",
+    "fw.customVersion": "Version number",
+    "fw.customVersionPlaceholder": "e.g. 0.1.8",
+    "fw.retry": "Retry",
+    "fw.addressAuto": "The flash address is set automatically by the selected flash method.",
+    "fw.status.idle":
+      "Click Connect or change a selection to download the firmware and set the flash address automatically.",
+    "fw.status.manual": "Manual mode: choose files and addresses in the table below.",
+    "fw.status.offOrigin":
+      "Online firmware needs this tool to run on the same origin as dl.acenova.tech. Manual mode is active; choose a project to try loading firmware anyway.",
+    "fw.status.resolving": "Resolving {project} {version}…",
+    "fw.status.loading": "Downloading {project} {version} / {file}… {progress}",
+    "fw.status.progress": "{percent}% ({loaded} / {total})",
+    "fw.status.progressUnknown": "{loaded} downloaded",
+    "fw.status.ready": "Fetched {project} {version} / {file} ({size}), flash address {address}.",
+    "fw.status.verified": " SHA-256 verified.",
+    "fw.status.chipMismatch": " Connected chip is {actual}, but {project} requires {expected}; flashing is blocked.",
+    "fw.error.version": "Invalid version. Use letters, digits, dots, underscores or dashes (for example 0.1.8).",
+    "fw.error.network":
+      "Could not download the firmware: {error}. Make sure this tool is served from dl.acenova.tech (same origin), or configure CORS on the storage bucket.",
+    "fw.error.http": "Firmware download failed: HTTP {status}. The version may not exist.",
+    "fw.error.size": "Firmware size check failed: expected {expected} bytes, got {actual} bytes.",
+    "fw.error.checksum": "Firmware SHA-256 check failed. The file may be corrupted, please retry.",
+    "fw.error.image": "The downloaded file is not a valid ESP firmware image.",
+    "fw.error.imageChip": "This image is built for {actual}, but project {project} requires {expected}.",
+    "fw.error.chipBlocked":
+      "Connected chip is {actual}, but project {project} requires {expected}. Flashing has been blocked.",
+    "fw.error.waitDownload": "The firmware is still downloading, please wait.",
+
     // File table
     "table.flashAddr": "Address",
     "table.file": "File",
@@ -63,8 +100,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "msg.reconnectFound": "[RECONNECT] Found previously authorized device, connecting...",
     "msg.reconnectSuccess": "[RECONNECT] Successfully reconnected!",
     "msg.reconnectNotFound": "[RECONNECT] Device not found, retrying in {ms}ms...",
-    "msg.reconnectFailed":
-      "\n[RECONNECT] Failed to reconnect after {max} attempts. Please manually reconnect.",
+    "msg.reconnectFailed": "\n[RECONNECT] Failed to reconnect after {max} attempts. Please manually reconnect.",
     "msg.consoleError": "\n[CONSOLE ERROR] {error}",
     "msg.consoleLost": "\n[CONSOLE] Connection lost, waiting for reconnection...",
 
@@ -105,6 +141,39 @@ const translations: Record<Lang, Record<string, string>> = {
     "program.disconnect": "断开连接",
     "program.eraseFlash": "擦除 Flash",
     "program.useWebUsb": "WebUSB (CH340)",
+
+    // 在线固件选择
+    "fw.project": "项目",
+    "fw.manual": "手动选择文件",
+    "fw.flashMethod": "烧录方式",
+    "fw.modeUpdate": "更新固件（update.bin）",
+    "fw.modeFull": "全新烧录（merged.bin）",
+    "fw.version": "版本",
+    "fw.versionLatest": "latest（最新）",
+    "fw.versionCustom": "自定义版本…",
+    "fw.customVersion": "版本号",
+    "fw.customVersionPlaceholder": "例如 0.1.8",
+    "fw.retry": "重试",
+    "fw.addressAuto": "写入地址由所选的烧录方式自动设置。",
+    "fw.status.idle": "连接设备或切换选项后会自动下载固件并设置写入位置。",
+    "fw.status.manual": "手动模式：请在下方表格中选择文件并填写地址。",
+    "fw.status.offOrigin": "在线固件需要本工具与 dl.acenova.tech 同源部署。当前为手动模式；仍可选择项目尝试加载固件。",
+    "fw.status.resolving": "正在解析 {project} {version}…",
+    "fw.status.loading": "正在下载 {project} {version} / {file}… {progress}",
+    "fw.status.progress": "{percent}%（{loaded} / {total}）",
+    "fw.status.progressUnknown": "已下载 {loaded}",
+    "fw.status.ready": "已获取 {project} {version} / {file}（{size}），写入地址 {address}。",
+    "fw.status.verified": " SHA-256 校验通过。",
+    "fw.status.chipMismatch": " 当前连接芯片为 {actual}，项目 {project} 需要 {expected}，已禁止烧录。",
+    "fw.error.version": "版本号无效。请使用字母、数字、点、下划线或短横线（例如 0.1.8）。",
+    "fw.error.network": "无法下载固件：{error}。请确认本工具部署在 dl.acenova.tech 同源路径下，或在存储桶配置 CORS。",
+    "fw.error.http": "固件下载失败：HTTP {status}，该版本可能不存在。",
+    "fw.error.size": "固件大小校验失败：期望 {expected} 字节，实际 {actual} 字节。",
+    "fw.error.checksum": "固件 SHA-256 校验失败，文件可能已损坏，请重试。",
+    "fw.error.image": "下载的文件不是有效的 ESP 固件镜像。",
+    "fw.error.imageChip": "该固件适用于 {actual}，与项目 {project} 需要的 {expected} 不匹配。",
+    "fw.error.chipBlocked": "当前连接芯片为 {actual}，项目 {project} 需要 {expected}，已阻止烧录。",
+    "fw.error.waitDownload": "固件正在下载中，请稍候再烧录。",
 
     // File table
     "table.flashAddr": "地址",
@@ -161,7 +230,7 @@ const translations: Record<Lang, Record<string, string>> = {
 };
 
 let currentLang: Lang = (localStorage.getItem(STORAGE_KEY) as Lang) || "zh";
-let onLangChange: (() => void) | null = null;
+const langChangeCallbacks: (() => void)[] = [];
 
 /**
  * Get current language.
@@ -185,10 +254,10 @@ export function t(key: string, params?: Record<string, string | number>): string
 }
 
 /**
- * Register a callback to run after language changes.
+ * Register a callback to run after language changes. Callbacks are additive.
  */
 export function onLanguageChange(cb: () => void): void {
-  onLangChange = cb;
+  langChangeCallbacks.push(cb);
 }
 
 /**
@@ -220,6 +289,12 @@ export function applyI18n(): void {
       }
     }
   });
+  document.querySelectorAll<HTMLInputElement>("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (key) {
+      el.placeholder = t(key);
+    }
+  });
   // Update <option> elements that use data-i18n
   document.querySelectorAll<HTMLOptionElement>("option[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
@@ -239,10 +314,8 @@ export function applyI18n(): void {
   if (badge) {
     badge.innerHTML = t("badge.html");
   }
-  // Fire language change callback
-  if (onLangChange) {
-    onLangChange();
-  }
+  // Fire language change callbacks
+  for (const cb of langChangeCallbacks) cb();
 }
 
 /**

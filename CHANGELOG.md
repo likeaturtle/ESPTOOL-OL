@@ -2,8 +2,19 @@
 
 ## Unreleased
 
+### Features
+
+- WebUI: add an online firmware picker. The project dropdown lists the products configured in `FIRMWARE_PROJECTS` (`examples/typescript/src/firmware.ts`); the version dropdown lists `latest` plus the project's known versions (a custom version can also be typed); each selection resolves `latest` through `version.json`, downloads `merged.bin` (full flash at `0x0`) or `update.bin` (app update at `0x10000`) from the same origin, verifies size/SHA-256/ESP image chip id, and inserts the image into the flash table with the write address preset. Downloads are cached per session and flashing is blocked when the connected chip differs from the project's chip. See `examples/typescript/ONLINE-FIRMWARE.md`.
+- WebUI: add a Parcel dev proxy (`examples/typescript/.proxyrc.json`) so `npm run dev` can load firmware from `dl.acenova.tech` as a same-origin request.
+- Add `test/firmware-picker.test.js` covering firmware URL/manifest resolution, download progress, image/SHA-256/chip validation and the stale-cache retry.
+- WebUI: opening the page no longer downloads firmware; the download starts when the user clicks Connect or changes a project/version/flash method, so console-only or browsing visitors consume no firmware traffic.
+- WebUI: firmware downloads now use the browser HTTP cache, so revisiting the page costs ~1.5 KB instead of re-downloading the firmware. A stale cached copy is detected by the size/SHA-256 check and fetched once more with the cache bypassed; see the "流量与缓存" section in `examples/typescript/ONLINE-FIRMWARE.md`.
+
 ### Bug fixes
 
+- WebUI: compare the connected chip by family instead of the full description. `ESPLoader.main()` returns strings such as `ESP32-S3 (QFN56) (revision v0.2)`, which made a valid ESP32-S3 board fail the MetaMate (ESP32-S3) compatibility check and blocked flashing.
+- WebUI: keep the flash table's column layout while flashing. The action cell was hidden with `display:none`, which collapsed one column and moved the progress bar into the 操作 column; only the remove button is hidden now, so progress stays under 进度.
+- WebUI: create rows through the table's `<tbody>` explicitly. `HTMLTableElement.insertRow()` inserted the new rows into `<thead>` in current Chrome builds, which broke the flash file table.
 - ESP8266 `readFlashId()` and `detectFlashSize()` use the `SPI_USR1` length fields. `SPI_MOSI_DLEN_OFFS` and `SPI_MISO_DLEN_OFFS` were `0`, so `runSpiflashCommand()` took the ESP32 register path and the flash ID came back as `0`. They are now unset, matching esptool.py.
 - Run the chip's `postConnect()` again when `changeBaud()` reconnects after the board reset during the port reopen (fixes flashing ESP32-P4 v3.1/v3.2 above 115200 baud)
 - Load flasher stubs from the [`esp-flasher-stub`](https://www.npmjs.com/package/esp-flasher-stub) package (`^1.5.0`) instead of vendored JSON. This upgrades the stub binaries from v1.2.2 to v1.5.0 and adds an ESP32-H21 stub. ESP32-E22 still has no published stub.

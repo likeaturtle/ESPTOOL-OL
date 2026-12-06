@@ -6,6 +6,23 @@ We are using Parcel to bundle resulting files for simplicity here.
 
 **NOTE:** This example is linked to the documentation generated from the source code. You could remove such dependency if necessary by remove `./docs/index.html` from `src/index.html` if you need so. NPM commands used below will generate documentation as well.
 
+## Online firmware picker
+
+The WebUI can download firmware from the company's firmware host and prepare it for flashing. Pick a project
+and a version (the dropdown lists `latest` plus the known versions; `自定义版本…` accepts any version), then
+choose the flash method:
+
+- **Update firmware** downloads `update.bin` and writes it to `0x10000`.
+- **Full flash** downloads `merged.bin` and writes it to `0x0`.
+
+The download starts when you click **Connect** or change a selection (opening the page alone downloads nothing), is
+verified against `version.json` (size + SHA-256) and the ESP image chip id, and is inserted into the flash table with
+the write address preset. Firmware is served from the browser HTTP cache on later visits. The tool is designed to run on the same origin
+as the firmware host (`https://dl.acenova.tech`); `.proxyrc.json` provides the same behaviour for `npm run dev`.
+
+See [ONLINE-FIRMWARE.md](./ONLINE-FIRMWARE.md) for the project catalog, deployment/CORS notes, local development
+and troubleshooting.
+
 ## Testing it locally
 
 ```

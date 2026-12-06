@@ -1,0 +1,7 @@
+{
+  "/metamate": {
+    "target": "https://dl.acenova.tech",
+    "changeOrigin": true,
+    "secure": true
+  }
+}

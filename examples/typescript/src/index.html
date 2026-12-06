@@ -485,6 +485,47 @@
             }
             .inline-row select { flex: 1; }
 
+            /* Online firmware picker */
+            .fw-picker { display: flex; flex-direction: column; gap: 16px; }
+            .input-group.full-width { grid-column: 1 / -1; }
+            .fw-status {
+                padding: 10px 14px;
+                border-radius: var(--radius-sm);
+                font-size: 13px;
+                line-height: 1.5;
+                word-break: break-word;
+            }
+            .fw-status.info { background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+            .fw-status.ok { background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+            .fw-status.warn { background-color: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+            .fw-status.error { background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+            .fw-status .fw-detail { font-family: var(--font-mono); }
+            .file-table td .fw-file-cell {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 2px;
+                padding-top: 5px;
+                padding-bottom: 5px;
+            }
+            .fw-file-cell .fw-name {
+                font-weight: 600;
+                font-size: 13px;
+                line-height: 1.3;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .fw-file-cell .fw-meta {
+                font-size: 10.5px;
+                line-height: 1.3;
+                color: var(--text-muted);
+                font-family: var(--font-mono);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
             /* Responsive */
             @media (max-width: 1024px) {
                 main { flex-direction: column; overflow-y: auto; }
@@ -568,6 +609,43 @@
                     <div class="alert-danger hidden" id="alertDiv">
                         <button class="close-btn" aria-label="close" onclick="document.getElementById('alertDiv').classList.add('hidden')">&times;</button>
                         <span id="alertmsg"></span>
+                    </div>
+
+                    <!-- Online firmware source (same origin as dl.acenova.tech) -->
+                    <div class="fw-picker" id="firmwarePicker">
+                        <div class="grid-2-col">
+                            <div class="input-group">
+                                <label for="projectSelect" data-i18n="fw.project">项目</label>
+                                <select id="projectSelect">
+                                    <option value="" data-i18n="fw.manual">手动选择文件</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label for="fwMode" data-i18n="fw.flashMethod">烧录方式</label>
+                                <select id="fwMode">
+                                    <option value="update" data-i18n="fw.modeUpdate">更新固件（update.bin）</option>
+                                    <option value="full" data-i18n="fw.modeFull">全新烧录（merged.bin）</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid-2-col">
+                            <div class="input-group" id="versionGroup">
+                                <label for="versionMode" data-i18n="fw.version">版本</label>
+                                <select id="versionMode">
+                                    <option value="latest" data-i18n="fw.versionLatest">latest（最新）</option>
+                                    <option value="custom" data-i18n="fw.versionCustom">自定义版本…</option>
+                                </select>
+                            </div>
+                            <div class="input-group hidden" id="customVersionGroup">
+                                <label for="customVersion" data-i18n="fw.customVersion">版本号</label>
+                                <input type="text" id="customVersion" list="versionOptions" placeholder="例如 0.1.8" data-i18n-placeholder="fw.customVersionPlaceholder" />
+                                <datalist id="versionOptions"></datalist>
+                            </div>
+                        </div>
+                        <div class="fw-status info" id="fwStatus" role="status" aria-live="polite"></div>
+                        <div class="btn-group">
+                            <button class="btn-default btn-sm hidden" type="button" id="fwRetry" data-i18n-value="fw.retry">重试</button>
+                        </div>
                     </div>
 
                     <!-- Files section (shown after connect) -->
