@@ -12,6 +12,7 @@
 
 ### Bug fixes
 
+- WebUI: remove the empty placeholder BIN row after an online firmware has been downloaded, so the flash table shows only the firmware row instead of an extra "select a file" row below it. The placeholder is restored when the firmware is cleared, and rows added manually are kept.
 - WebUI: compare the connected chip by family instead of the full description. `ESPLoader.main()` returns strings such as `ESP32-S3 (QFN56) (revision v0.2)`, which made a valid ESP32-S3 board fail the MetaMate (ESP32-S3) compatibility check and blocked flashing.
 - WebUI: disable the flash-method, version and confirm controls when the project dropdown is set to manual file selection.
 - WebUI: restyle Add File / Add HEX File as borderless underlined text buttons aligned to the right of the file table.

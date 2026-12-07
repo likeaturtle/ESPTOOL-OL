@@ -461,6 +461,25 @@ function removeFirmwareRows() {
 }
 
 /**
+ * Remove the empty placeholder BIN row created at startup. It is only needed
+ * when no online firmware row is shown; once a firmware is applied the extra
+ * "select a file" row below it is redundant. Rows added by the user (which
+ * have a remove button) and rows with a selected file are kept.
+ * @returns {void}
+ */
+function removeBlankPlaceholderRows() {
+  for (let index = tableBody.rows.length - 1; index >= 0; index--) {
+    const row = tableBody.rows[index] as ImageRow;
+    // Online firmware and HEX rows carry their own kind.
+    if (row.dataset.kind) continue;
+    // A row added through "Add File" has a remove button, so it is not the placeholder.
+    if (row.cells[2]?.querySelector("input")) continue;
+    if (imageFromRow(row).data != null) continue;
+    tableBody.deleteRow(index);
+  }
+}
+
+/**
  * Add (or clear) the read-only row that holds a downloaded firmware image.
  * The address is fixed by the flash method so a full image can never be
  * written to the application partition and vice versa.
@@ -474,6 +493,9 @@ function setFirmwareRow(data: Uint8Array | null, resolved: ResolvedFirmware | nu
     if (tableBody.rows.length === 0) addBlankFileRow();
     return;
   }
+
+  // Drop the startup placeholder so only the firmware row shows by default.
+  removeBlankPlaceholderRows();
 
   const row = tableBody.insertRow(0) as ImageRow;
   row.dataset.kind = "firmware";
